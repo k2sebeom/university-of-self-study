@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 2 — Labeled Property Graph & Cypher</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-module="m2">
+<button class="menu-btn" type="button">☰ 목차</button>
+<div class="layout">
+<aside class="sidebar">
+  <a class="back" href="../index.html">← 전체 모듈</a>
+  <h1>Module 2. LPG &amp; Cypher</h1>
+  <p class="sub">레이블 속성 그래프로 모델링하고 질의하기</p>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label"></div>
+  <ol class="toc" id="toc"></ol>
+</aside>
+<main>
+
+<!-- ================================================================ -->
+<section class="lesson" id="intro" data-title="시작하며">
+  <div class="lesson-kicker">Module 2 · 시작하며</div>
+  <h2>그래프로 생각하고, 그래프로 묻기</h2>
+  <p class="lead">Module 1에서는 관계형·NoSQL 저장소가 왜 관계에 약한지, 그리고 그래프 데이터베이스가 관계를 1급 시민으로 다룬다는 것을 보았습니다. 이번 모듈에서는 직접 손을 움직입니다. 영역을 그래프로 <strong>모델링</strong>하고, 그 그래프에 <strong>Cypher</strong>로 질문을 던집니다.</p>
+
+  <h3>이 모듈을 마치면 할 수 있는 것</h3>
+  <ol class="objectives">
+    <li><strong>노드, 관계, 레이블, 속성</strong>으로 영역을 모델링한다.</li>
+    <li>Cypher의 <strong><code>MATCH</code> / <code>WHERE</code> / <code>RETURN</code> / <code>WITH</code></strong>로 패턴 질의를 작성한다.</li>
+    <li><strong>관계형 모델을 그래프 모델로 옮기고</strong>, <strong>질의 기반 모델링(query-driven modeling)</strong>을 적용한다.</li>
+    <li>사실을 노드로 표현하기, 세분화된 관계와 일반 관계 중 고르기 같은 <strong>LPG 모델링 패턴과 안티패턴</strong>을 구분한다.</li>
+  </ol>
+
+  <h3>이번 모듈의 실습 방식</h3>
+  <p>이 페이지 안에서 바로 실행되는 <strong>학습용 Cypher 엔진</strong>을 씁니다. 설치할 것은 없습니다. 질의를 쓰고 <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd>를 누르면 결과 표가 나오고, 아래 그래프에서 결과에 쓰인 노드와 관계가 강조됩니다.</p>
+  <ul>
+    <li><span class="tag accent">⌨ Cypher 과제</span>는 직접 질의를 작성해 채점받는 문제입니다. 결과가 모범 답안의 결과와 같으면 정답입니다. 질의 모양이 달라도 결과가 같으면 됩니다.</li>
+    <li>일부 과제는 <strong>테스트</strong>를 통과해야 합니다. 이미 작성된 테스트 질의들이 여러분이 만든 그래프나 질의를 검사합니다. 레슨 6에서 배울 "테스트 주도 모델링"을 실제로 해 보는 셈입니다.</li>
+    <li>작성한 질의는 브라우저에 자동 저장됩니다.</li>
+  </ul>
+  <details class="callout">
+    <summary>학습용 엔진이 지원하는 범위</summary>
+    <p><code>MATCH</code>, <code>OPTIONAL MATCH</code>, <code>WHERE</code>, <code>WITH</code>, <code>RETURN</code>, <code>DISTINCT</code>, <code>AS</code>, <code>ORDER BY</code>, <code>SKIP</code>, <code>LIMIT</code>, <code>CREATE</code>, 가변 길이 경로(<code>*1..3</code>), 타입 선택(<code>:A|B</code>), 경로 변수(<code>p = …</code>), <code>shortestPath</code>, 매개변수(<code>$name</code>), 집계 함수(<code>count</code>, <code>collect</code>, <code>sum</code>, <code>avg</code>, <code>min</code>, <code>max</code>)와 자주 쓰는 함수(<code>length</code>, <code>type</code>, <code>labels</code> …).</p>
+    <p class="small">MERGE, SET, DELETE, UNWIND 같은 나머지 기능은 개념만 다루고 실행하지는 않습니다. 실제 Neo4j와 거의 같게 동작하도록 만들었지만, 학습용이므로 세부 동작이 다를 수 있습니다.</p>
+  </details>
+
+  <div class="callout think">
+    <span class="label">먼저 생각해 보기</span>
+    <p>여러분의 업무 영역 하나를 화이트보드에 그린다고 상상해 보세요. 아마 원(사물)과 화살표(연결)를 그리고, 화살표 위에 "산다", "속한다", "의존한다" 같은 말을 적을 겁니다. 이 그림을 관계형 테이블로 옮기려면 무엇을 바꿔야 할까요? 그래프로 옮기려면요? 이 질문의 답이 이번 모듈 전체를 관통합니다.</p>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="lpg" data-title="그래프로 모델링한다는 것">
+  <div class="lesson-kicker">Lesson 1</div>
+  <h2>그래프로 모델링한다는 것</h2>
+  <p class="lead">모델은 세상을 있는 그대로 옮긴 것이 아닙니다. 특정 목적을 위해 고르고 추상화하고 단순화한 것입니다. 그래프 모델도 마찬가지인데, 한 가지가 특별합니다.</p>
+
+  <h3>모델에는 목적이 있다</h3>
+  <p>모델링은 특정한 필요나 목표 때문에 하는 추상화 활동입니다. 다루기 힘든 영역의 특정 측면을 구조화하고 조작할 수 있는 공간으로 가져오는 것이죠. 세상의 "진짜 모습"을 담은 자연스러운 표현은 없습니다. 목적에 따라 더 쓸모 있거나 덜 쓸모 있는 선택·추상화·단순화가 있을 뿐입니다.</p>
+  <p>그래프가 다른 데이터 모델링 기법과 다른 점은 <strong>논리 모델과 물리 모델이 아주 가깝다</strong>는 것입니다. 관계형에서는 영역에 대한 우리의 자연스러운 표현을 먼저 논리 모델로 끼워 맞추고, 다시 물리 모델로 밀어 넣어야 합니다. 그때마다 우리가 생각한 세계와 데이터베이스에 저장된 모델 사이에 의미의 불일치가 생깁니다. 그래프에서는 이 간극이 크게 줄어듭니다.</p>
+
+  <div class="callout key">
+    <span class="label">화이트보드 친화적(whiteboard friendly)</span>
+    <p>우리는 문제를 설명할 때 원과 상자를 그리고 선과 화살표로 잇습니다. 화이트보드에 그린 그림은 대개 이미 그래프입니다. 그래프 데이터베이스에서는 <strong>그린 것이 거의 그대로 저장하는 것</strong>입니다. 게다가 그래프 모델은 "무엇이 어떻게 연결되어 있는가"뿐 아니라 "우리가 영역에 어떤 질문을 하고 싶은가"까지 드러냅니다. <strong>그래프 모델과 그래프 질의는 같은 동전의 양면</strong>입니다.</p>
+  </div>
+
+  <h3>레이블 속성 그래프의 네 가지 재료</h3>
+  <table>
+    <tr><th>재료</th><th>무엇인가</th><th>규칙</th></tr>
+    <tr><td><strong>노드</strong><br><span class="small">node</span></td><td>영역의 대상(사물). 임의의 키-값 쌍을 담는 문서라고 생각하면 됩니다.</td><td>속성을 몇 개든 가질 수 있음</td></tr>
+    <tr><td><strong>레이블</strong><br><span class="small">label</span></td><td>노드가 데이터셋에서 맡는 <em>역할</em>. 노드를 묶는 단위.</td><td>노드 하나에 0개 이상. 레이블 단위로 인덱스·유일성 제약 같은 메타데이터를 걸 수 있음</td></tr>
+    <tr><td><strong>관계</strong><br><span class="small">relationship</span></td><td>노드를 잇고 그래프를 구조화. 이름과 방향이 노드 사이에 의미(semantic context)를 줌.</td><td>항상 <strong>방향</strong>이 있고, <strong>이름은 정확히 하나</strong>, 항상 <strong>시작 노드와 끝 노드</strong>가 있음 — 끝이 비어 있는(dangling) 관계는 없음</td></tr>
+    <tr><td><strong>속성</strong><br><span class="small">property</span></td><td>노드와 관계에 붙는 키-값 쌍. 값은 문자열·숫자·불리언과 그 배열.</td><td>관계 속성은 연결의 <em>강도·가중치·품질</em>, 메타데이터, 질의 시 조건에 특히 유용</td></tr>
+  </table>
+
+  <div class="demo" id="demo-anatomy">
+    <div class="demo-title">그래프 해부하기</div>
+    <p class="demo-hint">책 리뷰 서비스의 작은 그래프입니다. 노드를 클릭해 레이블·속성과 연결된 관계를 확인하세요. 관계 위에 마우스를 올리면 관계 속성이 보입니다.</p>
+  </div>
+
+  <h3>무엇이 노드이고 무엇이 관계인가: 언어에서 찾기</h3>
+  <p>영역을 설명하는 <strong>말</strong>을 살펴보면 그래프의 핵심 요소를 빠르게 찾을 수 있습니다.</p>
+  <ul>
+    <li><strong>보통명사 → 레이블</strong>: "사용자", "이메일" → <code>:User</code>, <code>:Email</code></li>
+    <li><strong>목적어를 갖는 동사 → 관계 이름</strong>: "보냈다", "썼다" → <code>SENT</code>, <code>WROTE</code></li>
+    <li><strong>고유명사 → 노드</strong>: 사람이나 회사의 이름은 사물 하나(인스턴스)를 가리키므로 노드로 만들고, 그 사물의 특성은 속성으로 담습니다.</li>
+  </ul>
+  <p>그리고 다음 지침을 함께 기억하세요(대부분의 상황에 맞지만 모든 상황에 맞지는 않습니다).</p>
+  <ul>
+    <li><strong>노드는 사물(entity)</strong>을 나타낸다 — 관심 있고, 레이블을 붙여 묶을 수 있는 것.</li>
+    <li><strong>관계는 구조</strong>를 나타낸다 — 사물 사이의 연결을 표현하고, 각 사물이 어떤 맥락에 놓이는지 정한다.</li>
+    <li><strong>관계의 방향</strong>으로 의미를 더 분명히 한다. 많은 관계가 비대칭이라서 속성 그래프의 관계는 항상 방향이 있다. <em>양방향 관계라면 관계를 두 개 만들지 말고, 질의에서 방향을 무시한다.</em></li>
+    <li><strong>노드 속성</strong>은 사물의 특성과 메타데이터(타임스탬프, 버전 등)를 담는다.</li>
+    <li><strong>관계 속성</strong>은 관계의 강도·가중치·품질과 메타데이터를 담는다.</li>
+  </ul>
+
+  <div class="check" data-check="c1-words"></div>
+  <div class="check" data-check="c1-relprop"></div>
+  <div class="check" data-check="c1-labels"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="match" data-title="Cypher: 그림으로 질의하기">
+  <div class="lesson-kicker">Lesson 2</div>
+  <h2>Cypher: 그림으로 질의하기</h2>
+  <p class="lead">Cypher는 "이런 모양의 것을 찾아 줘"라고 데이터베이스에 부탁하는 언어입니다. 그 "모양"을 어떻게 설명하냐면, <strong>그립니다</strong>. 글자로요.</p>
+
+  <h3>ASCII 아트 패턴</h3>
+  <p>Cypher는 개발자, 데이터베이스 전문가, 업무 담당자 모두가 읽기 쉽도록 설계되었습니다. 그 쉬움은 우리가 그래프를 그림으로 설명하는 방식과 일치하는 데서 나옵니다.</p>
+  <table>
+    <tr><th>그림</th><th>Cypher</th><th>읽는 법</th></tr>
+    <tr><td>원</td><td><code>(n)</code></td><td>노드. 괄호 안의 <code>n</code>은 식별자(identifier)</td></tr>
+    <tr><td>레이블이 붙은 원</td><td><code>(n:Person)</code></td><td>레이블은 콜론으로. 여러 개면 <code>(n:Person:Manager)</code></td></tr>
+    <tr><td>속성이 적힌 원</td><td><code>(n:Person {name:'Jim'})</code></td><td>속성은 중괄호 안의 키-값</td></tr>
+    <tr><td>화살표</td><td><code>--&gt;</code>, <code>&lt;--</code></td><td>방향이 있는 관계. 방향을 따지지 않으려면 <code>--</code></td></tr>
+    <tr><td>이름 붙은 화살표</td><td><code>-[:KNOWS]-&gt;</code></td><td>관계 이름은 대괄호 안에 콜론으로</td></tr>
+    <tr><td>식별자 붙은 화살표</td><td><code>-[k:KNOWS {since:2015}]-&gt;</code></td><td>관계에도 식별자와 속성을 붙일 수 있음</td></tr>
+    <tr><td>빈 원</td><td><code>()</code></td><td>익명 노드. 다시 쓸 일이 없는 중간 노드에</td></tr>
+  </table>
+  <p>세 사람이 서로 아는 삼각형은 이렇게 씁니다.</p>
+  <pre><code>(emil)&lt;-[:KNOWS]-(jim)-[:KNOWS]-&gt;(ian)-[:KNOWS]-&gt;(emil)</code></pre>
+  <p>그림은 2차원인데 질의는 왼쪽에서 오른쪽으로 흐르는 1차원 글자입니다. 그래서 <code>emil</code>이 두 번 나옵니다. <strong>식별자를 다시 쓰면 같은 노드</strong>라는 뜻이고, 이렇게 해서 1차원 글자로 2차원 그림을 표현합니다.</p>
+
+  <div class="demo" id="demo-ascii">
+    <div class="demo-title">ASCII 아트 ↔ 그림</div>
+    <p class="demo-hint">패턴을 고치면 그림이 바로 바뀝니다. 같은 식별자를 다시 쓰거나 화살표 방향을 바꿔 보세요.</p>
+  </div>
+
+  <h3>예시로 명세하고, 앵커로 고정하기</h3>
+  <p>그래프 그림에는 클래스나 원형(archetype)보다 <strong>구체적인 노드와 관계</strong>가 그려지는 경향이 있습니다. 아무리 큰 그래프도 실제 노드로 된 작은 부분 그래프로 설명합니다. 이것을 <strong>예시에 의한 명세(specification by example)</strong>라고 합니다. Cypher 패턴도 그렇습니다.</p>
+  <p>패턴 자체는 그래프 여기저기서 여러 번 나타날 수 있습니다. 그래서 질의는 레이블과 속성 조건으로 패턴의 일부를 그래프의 <strong>특정 위치에 고정(anchor)</strong>합니다. 이렇게 실제 노드에 묶인 시작점을 <strong>bound node</strong>라고 합니다. 그러면 Cypher는 앵커 <em>주변에서만</em> 고정되지 않은 나머지 패턴을 이리저리 맞춰 봅니다. Module 1에서 본 "질의 비용은 밟고 지나간 부분에만 비례한다"가 이렇게 실현됩니다.</p>
+
+  <h3>MATCH와 RETURN</h3>
+  <p>가장 단순한 질의는 <code>MATCH</code> 다음 <code>RETURN</code>입니다. 다음은 Jim과 공통으로 아는 두 사람을 찾습니다.</p>
+  <pre><code>MATCH (a:Person {name:'Jim'})-[:KNOWS]-&gt;(b)-[:KNOWS]-&gt;(c),
+      (a)-[:KNOWS]-&gt;(c)
+RETURN b, c</code></pre>
+  <ul>
+    <li><code>MATCH</code>는 예시에 의한 명세 부분입니다. 찾고 싶은 데이터를 그립니다. 쉼표로 패턴을 여러 개 이을 수 있고, 같은 식별자는 같은 노드입니다.</li>
+    <li><code>a</code>는 언제나 Jim에 고정되고, <code>b</code>와 <code>c</code>는 질의가 실행되면서 맞는 노드들에 차례로 묶입니다.</li>
+    <li><code>RETURN</code>은 매칭된 데이터 중 어떤 노드·관계·속성을 돌려줄지 정합니다.</li>
+  </ul>
+  <p class="small">앵커 조건은 <code>MATCH (a:Person)-… WHERE a.name = 'Jim'</code>처럼 WHERE로 옮겨도 결과가 같습니다.</p>
+
+  <div class="demo" id="pg-triangle">
+    <div class="demo-title">첫 번째 질의</div>
+    <p class="demo-hint">질의를 실행해 보고, 예시 버튼으로 다른 질의도 실행해 보세요. 결과에 쓰인 노드와 관계가 그래프에서 강조됩니다.</p>
+  </div>
+
+  <div class="check" data-check="c2-anchor"></div>
+
+  <h3>셰익스피어 그래프로 연습하기</h3>
+  <p>이제 세 영역이 하나로 이어진 그래프를 씁니다. <strong>문학</strong>(셰익스피어와 희곡), <strong>공연</strong>(극단 RSC의 제작과 공연, 관객 리뷰), <strong>지리</strong>(거리 → 도시 → 주 → 국가)입니다. Stratford upon Avon은 셰익스피어의 출생지(문학)이자 RSC의 본거지(공연)이자 England의 도시(지리)로, 세 영역 모두에 참여합니다. 그래프는 영역 사이의 중복 데이터를 줄여 줍니다.</p>
+  <p>관계 이름과 레이블이 각 노드의 맥락을 만듭니다. 나가는 <code>WROTE_REVIEW</code> 관계를 따라가면 그 끝의 노드가 리뷰라는 것을 알 수 있습니다. 관계는 그래프를 영역별로 <em>나누는</em> 동시에 영역들을 <em>잇습니다</em>.</p>
+
+  <div class="check" data-check="t2-plays"></div>
+  <div class="check" data-check="t2-billy"></div>
+  <div class="check" data-check="t2-based"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="where-with" data-title="WHERE, 결과 가공, WITH">
+  <div class="lesson-kicker">Lesson 3</div>
+  <h2>WHERE, 결과 가공, WITH</h2>
+  <p class="lead">MATCH가 구조를 그린다면, WHERE는 그 구조에 조건을 걸고, RETURN은 결과를 다듬고, WITH는 질의를 여러 단계로 나눕니다.</p>
+
+  <h3>WHERE: 매칭 결과 거르기</h3>
+  <p>WHERE는 매칭된 부분 그래프 중 조건을 만족하지 않는 것을 결과에서 지웁니다. 걸 수 있는 조건은 다음과 같습니다.</p>
+  <ul>
+    <li>특정 속성 값: <code>WHERE w.year &gt; 1608</code>, <code>WHERE p.name STARTS WITH 'J'</code></li>
+    <li>속성이 있는지 없는지: <code>WHERE n.status IS NOT NULL</code></li>
+    <li>노드의 레이블: <code>WHERE n:City OR n:Country</code></li>
+    <li>그 밖의 조건 조합: <code>AND</code>, <code>OR</code>, <code>NOT</code>, <code>IN [ … ]</code></li>
+  </ul>
+  <p>관계의 속성으로 거르려면 관계에도 식별자를 붙입니다. 식별자는 콜론 앞에 옵니다: <code>-[w:WROTE_PLAY]-&gt;</code>.</p>
+  <pre><code>MATCH (bard:Author {lastname:'Shakespeare'})-[w:WROTE_PLAY]-&gt;(play)
+WHERE w.year &gt; 1608
+RETURN play.title</code></pre>
+
+  <h3>패턴을 더 유연하게</h3>
+  <table>
+    <tr><th>문법</th><th>뜻</th><th>예</th></tr>
+    <tr><td><code>-[:A|B]-&gt;</code></td><td>A 또는 B 타입의 관계</td><td><code>-[:STREET|CITY]-&gt;</code></td></tr>
+    <tr><td><code>-[*1..3]-&gt;</code></td><td>길이 1~3의 <strong>가변 길이 경로</strong></td><td>주소 계층, 조직도, 친구의 친구</td></tr>
+    <tr><td><code>-[*]-&gt;</code>, <code>-[*..4]-</code></td><td>길이 제한 없음 / 최대 4</td><td>제한 없는 탐색은 큰 그래프에서 비쌉니다</td></tr>
+    <tr><td><code>p = (a)-[*]-&gt;(b)</code></td><td>경로 전체를 변수에 담기</td><td><code>length(p)</code>, <code>nodes(p)</code></td></tr>
+  </table>
+  <p>예를 들어 Newcastle의 Theatre Royal에서 열린 셰익스피어 공연을 찾을 때, 공연장에서 도시까지의 거리가 "도로 → 도시"일 수도 "도로 → 구 → 도시"일 수도 있다면 <code>(newcastle)&lt;-[:STREET|CITY*1..2]-(theater)</code>처럼 씁니다. 같은 이름의 극장이 여러 도시에 있어도 Newcastle 것만 남습니다.</p>
+
+  <h3>RETURN: 결과 다듬기</h3>
+  <table>
+    <tr><th>기능</th><th>예</th></tr>
+    <tr><td>중복 제거</td><td><code>RETURN DISTINCT play.title</code> — 같은 희곡이 여러 번 공연되면 여러 번 매칭되므로</td></tr>
+    <tr><td>별칭</td><td><code>RETURN play.title AS play</code></td></tr>
+    <tr><td>집계</td><td><code>count(p)</code>, <code>collect(x)</code>, <code>sum</code>, <code>avg</code>, <code>min</code>, <code>max</code></td></tr>
+    <tr><td>정렬·제한</td><td><code>ORDER BY performance_count DESC</code>, <code>SKIP 10</code>, <code>LIMIT 5</code></td></tr>
+  </table>
+  <div class="callout key">
+    <span class="label">GROUP BY가 없다</span>
+    <p>Cypher에는 GROUP BY가 없습니다. RETURN(또는 WITH)에 집계 함수와 일반 식을 함께 쓰면, <strong>집계되지 않은 식이 자동으로 그룹의 기준</strong>이 됩니다. <code>RETURN play.title, count(p)</code>는 "희곡 제목별 개수"입니다.</p>
+  </div>
+
+  <h3>WITH: 질의를 파이프로 잇기</h3>
+  <p>모든 것을 MATCH 하나로 하기 어렵거나 불가능할 때가 있습니다. <code>WITH</code>는 앞 단계의 결과를 다음 단계로 넘깁니다. 유닉스의 파이프(<code>|</code>)와 비슷합니다.</p>
+  <pre><code>MATCH (bard:Author {lastname:'Shakespeare'})-[w:WROTE_PLAY]-&gt;(play)
+WITH play
+ORDER BY w.year DESC
+RETURN collect(play.title) AS plays      // ["The Tempest", "Julius Caesar"]</code></pre>
+  <ul>
+    <li><strong>WITH 뒤에는 WITH에 적은 변수만 남습니다.</strong> 위 예에서 RETURN 단계에는 <code>w</code>가 없습니다. (WITH에 바로 붙은 ORDER BY에서는 앞 단계의 변수로 정렬할 수 있습니다.)</li>
+    <li>WITH 뒤에 WHERE를 쓰면 <strong>집계 결과로 거를 수 있습니다</strong>. SQL의 HAVING 역할입니다: <code>WITH p, count(perf) AS n WHERE n &gt;= 2</code></li>
+    <li>복잡한 질의를 단순한 패턴 여러 개로 나눠 정복하게 해 주고, 읽기 부분과 쓰기 부분을 나누는 데도 쓰입니다.</li>
+    <li>식을 넘길 때는 이름이 필요합니다: <code>WITH count(p) AS n</code></li>
+  </ul>
+
+  <div class="demo" id="pg-shakespeare">
+    <div class="demo-title">셰익스피어 그래프 놀이터</div>
+    <p class="demo-hint">예시 질의들을 실행해 보고, 조금씩 바꿔 보세요. 오류가 나면 메시지가 무엇을 고치라고 하는지 읽어 보세요.</p>
+  </div>
+
+  <div class="check" data-check="c3-predict"></div>
+  <div class="check" data-check="t3-late"></div>
+  <div class="check" data-check="t3-count"></div>
+  <div class="check" data-check="t3-with"></div>
+  <div class="check" data-check="t3-varlen"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="create" data-title="CREATE로 그래프 만들기">
+  <div class="lesson-kicker">Lesson 4</div>
+  <h2>CREATE로 그래프 만들기</h2>
+  <p class="lead">읽기에 쓰던 바로 그 ASCII 아트로 그래프를 씁니다. MATCH가 "이런 모양을 찾아라"라면, CREATE는 "이런 모양이 되게 하라"입니다.</p>
+
+  <pre><code>CREATE (shakespeare:Author {firstname:'William', lastname:'Shakespeare'}),
+       (juliusCaesar:Play {title:'Julius Caesar'}),
+       (shakespeare)-[:WROTE_PLAY {year:1599}]-&gt;(juliusCaesar)</code></pre>
+  <ul>
+    <li>앞의 두 줄은 레이블과 속성을 가진 노드를 만들고 식별자(<code>shakespeare</code>, <code>juliusCaesar</code>)에 묶습니다.</li>
+    <li>셋째 줄은 그 식별자를 <strong>다시 써서</strong> 두 노드 사이에 관계를 만듭니다. 관계에도 속성(<code>year</code>)을 붙였습니다.</li>
+    <li>CREATE하는 관계에는 <strong>타입 하나와 방향</strong>이 반드시 있어야 합니다.</li>
+    <li>한 문장은 <strong>하나의 트랜잭션</strong>으로 실행됩니다. 성공하면 그래프 전체가, 실패하면 아무것도 들어가지 않습니다.</li>
+  </ul>
+
+  <div class="callout pitfall">
+    <span class="label">가장 흔한 실수: 의도치 않은 중복 노드</span>
+    <p>식별자는 <strong>그 질의 안에서만</strong> 살아 있습니다. 또 같은 질의 안에서도 <code>(engine:Machine {name:'…'})</code>처럼 레이블과 속성을 다시 적으면 기존 노드를 가리키는 것이 아니라 새 노드를 만들려는 것입니다. 같은 노드를 다시 가리킬 때는 <code>(engine)</code>처럼 <strong>식별자만</strong> 쓰세요. 이미 있는 노드에 연결하려면 먼저 MATCH로 찾습니다.</p>
+    <pre><code>MATCH (s:City {name:'Seoul'})
+CREATE (k:Person {name:'Kim'})-[:LIVES_IN]-&gt;(s)</code></pre>
+  </div>
+
+  <h3>메타모델과 업무 데이터의 분리</h3>
+  <p>관계형 모델과 달리 CREATE 문은 우연적 복잡성을 끌어들이지 않습니다. <strong>정보의 메타모델</strong> — 레이블과 관계로 노드를 구조화한 것 — 은 <strong>업무 데이터</strong>와 분리되어 있고, 업무 데이터는 오직 속성에만 삽니다. 외래 키나 카디널리티 제약이 실제 데이터를 오염시킬 걱정이 없습니다. 둘 다 노드와 의미 있는 관계라는 형태로 그래프 모델에 드러나 있기 때문입니다.</p>
+
+  <h3>CREATE와 MERGE</h3>
+  <p>나중에 그래프를 고치는 방법은 두 가지입니다. CREATE로 계속 <em>덧붙이거나</em>, <strong>MERGE</strong>로 특정 패턴(노드와 관계의 부분 구조)이 실행 후에 <em>존재하도록 보장</em>하는 것입니다. MERGE는 일부가 이미 있으면 재사용하고 빠진 부분만 만듭니다. 실무에서는 중복이 상관없을 때 CREATE를, 영역상 중복이 허용되지 않을 때 MERGE를 씁니다.</p>
+
+  <h3>인덱스와 제약</h3>
+  <p>대부분의 질의에서는 탐색이 알아서 필요한 노드를 찾아 줍니다. 하지만 탐색의 <strong>시작점</strong>을 고를 때는 레이블과 속성 값으로 특정 노드를 바로 집어야 합니다. 이때 레이블+속성 조합의 <strong>인덱스</strong>가 도움이 됩니다. 인덱스가 없어도 질의는 동작하지만, 큰 데이터에서는 그 레이블의 모든 노드를 훑어야 합니다. 값이 유일해야 한다면 <strong>유일성 제약</strong>을 겁니다.</p>
+  <pre><code>// 현재 Neo4j 문법
+CREATE INDEX venue_name FOR (v:Venue) ON (v.name)
+CREATE CONSTRAINT country_name FOR (c:Country) REQUIRE c.name IS UNIQUE</code></pre>
+  <p class="small">오래된 자료에서는 <code>CREATE INDEX ON :Venue(name)</code>, <code>ASSERT … IS UNIQUE</code>, 매개변수 <code>{name}</code>, <code>START</code>, <code>CREATE UNIQUE</code> 같은 문법을 볼 수 있습니다. 지금은 각각 위의 문법, <code>$name</code>, MATCH의 앵커, MERGE로 바뀌었습니다. Cypher는 openCypher로 공개되었고, 그 영향을 받은 그래프 질의 언어 국제 표준 GQL(ISO/IEC 39075)이 2024년에 발표되었습니다.</p>
+
+  <div class="demo" id="pg-create">
+    <div class="demo-title">빈 그래프에서 만들어 보기</div>
+    <p class="demo-hint">CREATE 다음에 세미콜론(;)으로 문장을 나눠 MATCH 질의를 이어 쓸 수 있습니다. 결과는 마지막 문장의 것입니다.</p>
+  </div>
+
+  <div class="check" data-check="t4-create"></div>
+  <div class="check" data-check="c4-ident"></div>
+  <div class="check" data-check="c4-merge"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="relational" data-title="관계형 모델을 그래프로">
+  <div class="lesson-kicker">Lesson 5</div>
+  <h2>관계형 모델을 그래프로</h2>
+  <p class="lead">같은 영역을 관계형과 그래프로 각각 모델링해 보면, 둘이 어디서 갈라지는지 선명하게 보입니다. 예제는 데이터센터 관리입니다.</p>
+
+  <h3>영역: 데이터센터</h3>
+  <p>여러 데이터센터가 여러 고객을 위해 여러 애플리케이션을 운영합니다. 애플리케이션은 데이터베이스를 쓰고, 데이터베이스는 데이터베이스 서버에 있고, 애플리케이션은 가상 머신에서 돌고, 가상 머신은 물리 서버에 올라가고, 서버는 랙에 들어 있고, 로드 밸런서가 앞단을 맡습니다. 그 사이에는 케이블, 스위치, 전원 등 언제든 고장 날 수 있는 것이 가득합니다. 운영자의 관심사는 두 가지입니다.</p>
+  <ul>
+    <li><strong>서비스 수준 유지</strong>: 단일 장애 지점을 미리 찾는 전향적 분석, 고객 불만이 들어왔을 때 원인을 빨리 찾는 회고적 분석.</li>
+    <li><strong>과금</strong>: 하드웨어, 가상화, 네트워크, 운영 비용까지.</li>
+  </ul>
+
+  <h3>관계형의 길: 그리고, 바꾸고, 또 바꾸고</h3>
+  <ol>
+    <li><strong>화이트보드</strong>에서 영역 전문가와 아키텍트가 대상과 관계를 그리며 합의합니다. 이 그림은 <em>그래프</em>입니다.</li>
+    <li><strong>E-R 다이어그램</strong>으로 더 엄격하게 옮깁니다. 이것도 그래프지만, 대상 사이에 <em>이름 하나, 방향 없는</em> 관계만 허용합니다. 수많은 풍부한 관계를 담기에는 부족합니다.</li>
+    <li><strong>테이블로 옮기고 정규화</strong>합니다. 일대다를 위한 외래 키, 다대다를 위한 조인 테이블(예: AppDatabase)이 추가됩니다. 실제 데이터는 한 줄도 넣기 전에 이미 <strong>데이터베이스를 위한, 사용자를 위하지 않은</strong> 구조가 영역 데이터를 가립니다.</li>
+    <li><strong>비정규화</strong>합니다. 정규화된 모델은 대개 실제 요구를 감당할 만큼 빠르지 않아서, 특정 접근 패턴에 맞게 데이터를 중복시킵니다(예: 별도 EMAIL 테이블 대신 USER 테이블에 이메일 열 추가). 보통 관계형 전문가의 손이 필요합니다.</li>
+    <li><strong>마이그레이션</strong>: 운영 환경은 안정적이지 않습니다. 업무와 규제가 바뀌면 모델도 바뀌어야 하는데, 코드 리팩터링이 몇 분이면 될 때 데이터베이스 리팩터링은 몇 주에서 몇 달이 걸리고 다운타임이 생깁니다. 느리고, 위험하고, 비쌉니다.</li>
+  </ol>
+  <p>결과적으로 개념 세계와 물리적 배치 사이의 간극 때문에 업무 담당자는 시스템 진화에 참여할 수 없게 되고, 시스템의 진화는 업무의 진화를 따라가지 못합니다.</p>
+
+  <h3>그래프의 길: 화이트보드 그림을 풍부하게</h3>
+  <p>초기 분석은 같습니다. 화이트보드에서 영역을 그리고 합의합니다. 그 뒤가 다릅니다. 그림을 테이블로 <em>변형</em>하는 대신 <strong>풍부하게(enrich)</strong> 만듭니다. 영역의 각 대상에 대해</p>
+  <ul>
+    <li>역할은 <strong>레이블</strong>로,</li>
+    <li>특성은 <strong>속성</strong>으로,</li>
+    <li>이웃 대상과의 연결은 <strong>관계</strong>로 담았는지 확인합니다.</li>
+  </ul>
+  <p>그게 전부입니다. 테이블도, 정규화도, 비정규화도 없습니다. 영역 모델링이 곧 그래프 모델링이라서, 영역 모델을 정확히 하는 것이 곧 그래프 모델을 개선하는 것입니다. 아래 그래프에서 대부분의 노드에 <strong>구체적인 종류 레이블</strong>(<code>:Server</code>, <code>:Database</code> …)과 <strong>일반 레이블</strong>(<code>:Asset</code>)이 함께 붙어 있다는 점을 보세요. 특정 종류만 다루는 질의와 모든 자산을 다루는 질의를 모두 쉽게 쓰기 위해서입니다.</p>
+
+  <h3>모델 시험하기</h3>
+  <p>모델을 다듬었으면, 실제 질문에 답할 수 있는지 시험합니다. 나중에 구워져 버린(baked in) 잘못된 설계 결정은 두고두고 발목을 잡으니까요.</p>
+  <ol>
+    <li><strong>잘 읽히는가?</strong> 시작 노드를 하나 골라 관계를 따라가며 레이블과 관계 이름을 읽어 봅니다. "App 3은 Customer DB를 USES하고, Customer DB는 DB Server 1과 2에 RESIDES_ON한다"처럼 자연스러운 문장이 되면 영역에 충실할 가능성이 높습니다.</li>
+    <li><strong>질의할 수 있는가?</strong> (design for queryability) 사용 사례를 질의로 써 봅니다. "사용자가 앱이 응답하지 않는다고 신고했다 → 사용자와 앱 사이, 그리고 앱이 의존하는 것 중 고장 난 것은?"</li>
+  </ol>
+
+  <div class="demo" id="pg-datacenter">
+    <div class="demo-title">데이터센터 그래프</div>
+    <p class="demo-hint">예시 질의로 그래프를 "읽어" 보세요. 장애 분석 질의는 아래 과제에서 직접 작성합니다.</p>
+  </div>
+
+  <div class="check" data-check="t5-down"></div>
+  <div class="check" data-check="c5-dissonance"></div>
+
+  <h3>테이블에서 그래프로: 변환 규칙</h3>
+  <p>이미 관계형 스키마가 있다면, 다음 규칙으로 출발점을 잡을 수 있습니다. 출발점일 뿐이고, 그 뒤에는 위에서처럼 "잘 읽히는가, 질의할 수 있는가"로 다듬습니다.</p>
+  <table>
+    <tr><th>관계형</th><th>그래프</th></tr>
+    <tr><td>테이블의 한 행</td><td>노드. 테이블이 나타내는 역할이 레이블</td></tr>
+    <tr><td>일반 열</td><td>노드 속성</td></tr>
+    <tr><td>외래 키 열</td><td>관계. 외래 키 열 자체는 남기지 않음</td></tr>
+    <tr><td>두 테이블만 잇는 조인 테이블</td><td>관계. 조인 테이블의 추가 열은 관계 속성</td></tr>
+    <tr><td>정체성이 있거나 셋 이상과 연결되는 "조인" 행 (진료, 계약, 고용 …)</td><td><strong>노드</strong> (레슨 7의 "사실을 노드로")</td></tr>
+  </table>
+
+  <div class="demo" id="demo-tables">
+    <div class="demo-title">주문 스키마</div>
+    <p class="demo-hint">고객·상품·주문·주문 항목 테이블입니다. 아래 과제에서 이 테이블들을 그래프로 옮깁니다. 외래 키(FK) 열과 조인 테이블이 그래프에서 무엇이 될지 먼저 생각해 보세요.</p>
+  </div>
+
+  <div class="check" data-check="t5-translate"></div>
+  <div class="check" data-check="c5-rules"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="query-driven" data-title="질의 기반 모델링과 테스트">
+  <div class="lesson-kicker">Lesson 6</div>
+  <h2>질의 기반 모델링과 테스트</h2>
+  <p class="lead">"모든 것을 담는 완벽한 모델"을 먼저 그리지 않습니다. 애플리케이션이 <strong>묻고 싶은 질문</strong>에서 출발해 모델을 키우고, 그 질문들을 <strong>테스트</strong>로 고정합니다.</p>
+
+  <h3>애플리케이션의 필요로 모델을 기술하기</h3>
+  <p>데이터에 던질 질문이 대상과 관계를 드러냅니다. 애자일의 <strong>사용자 스토리</strong>는 바깥에서 안으로, 사용자 중심으로 애플리케이션의 필요를 간결하게 표현합니다.</p>
+  <blockquote class="callout"><p><strong>AS A</strong> 어떤 책을 좋아하는 독자로서, <strong>I WANT</strong> 같은 책을 좋아한 다른 독자들이 좋아한 책을 알고 싶다, <strong>SO THAT</strong> 다음에 읽을 책을 찾을 수 있도록.</p></blockquote>
+  <ul>
+    <li><strong>AS A</strong> 절이 맥락을 세웁니다: 두 대상(독자, 책)과 그 둘을 잇는 <code>LIKES</code> 관계.</li>
+    <li><strong>I WANT</strong> 절이 질문을 던집니다: 내가 읽는 책을 좋아한 독자들이 또 좋아한 책은? 이 질문이 더 많은 <code>LIKES</code>와 대상(다른 독자, 다른 책)을 드러냅니다.</li>
+  </ul>
+  <p>이렇게 만든 모델은 질문을 그대로 담고 있으므로, 질의도 질문의 구조를 그대로 닮습니다. "Alice가 Dune을 좋아하니, Dune을 좋아한 다른 이들이 즐긴 책을 찾아라."</p>
+
+  <div class="callout key">
+    <span class="label">질의 가능성을 위한 설계 — 다섯 단계</span>
+    <ol>
+      <li>모델이 필요한 이유인 고객·사용자의 <strong>목표</strong>를 기술한다.</li>
+      <li>그 목표를 영역에 던질 <strong>질문</strong>으로 다시 쓴다.</li>
+      <li>질문에 나오는 <strong>대상과 관계</strong>를 찾는다.</li>
+      <li>대상과 관계를 Cypher <strong>경로 표현</strong>으로 옮긴다.</li>
+      <li>질문을 그 경로 표현과 비슷한 <strong>그래프 패턴</strong>으로 표현한다.</li>
+    </ol>
+  </div>
+
+  <div class="check" data-check="t6-story"></div>
+
+  <h3>반복적·점진적 개발</h3>
+  <p>모델은 기능 하나, 사용자 스토리 하나씩 키웁니다. 그래야 애플리케이션이 실제로 쓸 관계를 빠짐없이 찾을 수 있습니다. 이렇게 자란 모델은 "데이터 모델 먼저" 방식으로 그린 모델과 꽤 다르게 생겼지만, 애플리케이션의 필요가 처음부터 끝까지 동기가 된 <em>올바른</em> 모델입니다.</p>
+  <p>소매 애플리케이션의 주소를 예로 들어 보겠습니다.</p>
+  <ol>
+    <li>배송 기능을 만들며 <code>(user)-[:DELIVERY_ADDRESS]-&gt;(address)</code>를 추가합니다.</li>
+    <li>나중에 청구 기능을 만들며 <code>BILLING_ADDRESS</code>를 추가합니다.</li>
+    <li>더 나중에 "고객이 자기 주소를 모두 관리하는" 기능을 위해 일반적인 <code>ADDRESS</code> 관계를 추가합니다.</li>
+  </ol>
+  <p>세 관계가 각자 다른 필요를 위해 나란히 존재하며, 어느 한 필요를 위해 모델을 왜곡하지 않습니다. 성능이 중요한 접근 패턴을 최적화할 때도, 중간 노드를 거쳐야만 이어지던 두 노드 사이에 <strong>직접 관계를 추가</strong>하는 식입니다. 관계형처럼 "상세하고 정규화된 구조냐, 빠른 타협이냐"의 양자택일이 아닙니다. 원래의 충실한 구조는 그대로 두고 새 필요를 위한 요소를 덧붙입니다. 물론 기존 관계로 충분하거나 이름만 바꾸면 될 때는 그렇게 리팩터링합니다.</p>
+
+  <div class="check" data-check="c6-evolve"></div>
+
+  <h3>테스트 주도 데이터 모델 개발</h3>
+  <p>테스트는 기능이 올바른지 확인하는 수단일 뿐 아니라, 애플리케이션과 데이터 모델을 <strong>설계하고 문서화</strong>하는 수단입니다.</p>
+  <ul>
+    <li>영역에서 뽑은 <strong>작고 대표적인 예시 그래프</strong>로 단위 테스트를 씁니다. 영역의 특징 하나를 드러낼 만큼만, 대개 10개 남짓의 노드면 충분합니다. 이 예시 그래프가 테스트의 준비(setup) 데이터입니다.</li>
+    <li>무엇이 <strong>정상</strong>인지, 무엇이 <strong>예외</strong>인지 모두 예시로 기술합니다. 실제 데이터에서 이상한 경우나 경계 사례를 발견하면 그것을 재현하는 테스트를 씁니다.</li>
+    <li>준비 데이터를 우리가 통제하므로 기대 결과를 압니다. 그 맥락에서 질의를 실행하고 기대대로 동작하는지 단언(assert)합니다.</li>
+    <li><strong>테스트는 문서</strong>입니다. 테스트 하나가 영역의 한 측면만 검증하게 작게 나누면, 읽는 사람이 애플리케이션이 풀려는 문제를 이해할 수 있습니다.</li>
+    <li>쌓인 테스트는 <strong>회귀 테스트</strong>가 됩니다. 새 데이터 출처를 추가하거나 모델을 바꿔도, 기존 기능이 여전히 동작하는지 계속 확인해 줍니다.</li>
+  </ul>
+  <p>새 테스트가 질의를 바꾸게 만들면, 질의를 고친 뒤 <strong>전체 테스트</strong>를 다시 돌립니다. 어디선가 실패하면 기존 기능을 깨뜨린 것입니다. 모두 초록색이 될 때까지 고칩니다. 아래 과제가 바로 그 과정입니다.</p>
+
+  <div class="check" data-check="t6-tdd"></div>
+
+  <div class="callout pitfall">
+    <span class="label">정확성 테스트 ≠ 성능 테스트</span>
+    <p>단위 테스트는 영역 이해와 정확성을 다룹니다. 성능은 다루지 않습니다. 20개 노드짜리 예시 그래프에서 빠른 질의가 훨씬 큰 그래프에서도 빠르다는 보장은 없습니다. 그래서 운영에서 만날 정도 크기의 그래프로 <strong>질의 성능 테스트</strong>를 따로 두고, 개발 초기부터 애플리케이션 성능 테스트에도 투자합니다.</p>
+  </div>
+
+  <div class="check" data-check="c6-tdd"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="patterns" data-title="모델링 패턴과 안티패턴">
+  <div class="lesson-kicker">Lesson 7</div>
+  <h2>모델링 패턴과 안티패턴</h2>
+  <p class="lead">그래프는 표현력이 풍부하지만, 표현력만으로 목적에 맞는 그래프가 보장되지는 않습니다. 그래프를 매일 다루는 사람도 실수합니다. 실제로 잘못된 모델 하나를 고쳐 보며 배웁니다.</p>
+
+  <h3>사례: 이메일 출처 추적</h3>
+  <p>이메일 통신 분석은 전형적인 그래프 문제입니다. 이번 목표는 전문가가 아니라 <strong>규정 위반자</strong>를 찾는 것입니다. 위반자들은 흔적을 감추려고 숨은 참조(BCC)를 쓰고, 별칭을 만들고, 심지어 별칭과 대화하며 정상적인 업무 교신처럼 꾸밉니다.</p>
+  <p>첫 모델은 그럴듯해 보였습니다. 사용자 노드를 만들고, Alice가 Bob의 별칭이라는 관계를 두고, 주고받은 이메일을 관계로 이었습니다.</p>
+  <pre><code>CREATE (alice)-[:ALIAS_OF]-&gt;(bob),
+       (bob)-[:EMAILED]-&gt;(charlie), (bob)-[:CC]-&gt;(davina), (bob)-[:BCC]-&gt;(edward)</code></pre>
+  <p>"Bob emailed Charlie"처럼 왼쪽에서 오른쪽으로 잘 읽힙니다. 문제는 Bob(과 그의 다른 자아 Alice)이 정확히 <em>무엇을</em> 주고받았는지 알아야 할 때 드러납니다. Bob이 누군가를 CC하고 BCC한 것은 보이지만, <strong>가장 중요한 것, 이메일 자체가 없습니다.</strong></p>
+
+  <div class="demo" id="demo-email">
+    <div class="demo-title">손실 모델 vs 사실 노드 모델</div>
+    <p class="demo-hint">같은 이메일 기록을 두 가지로 모델링했습니다. 두 모델에서 같은 질문을 실행해 보세요.</p>
+  </div>
+
+  <h3>원인: 동사가 명사를 숨겼다</h3>
+  <p>그래프 이론의 한계가 아니라 <strong>느슨한 언어 습관</strong> 때문에 생긴 실수입니다. "Bob이 Charlie에게 이메일을 보냈다"를 "Bob이 Charlie를 이메일했다"로 줄이면, 대부분의 경우 의도는 분명하지만 <em>명사(이메일)</em>가 사라집니다. 명사를 동사로 바꾸는 이런 습관(verbing)은 기술·업무 용어에 넘쳐납니다. "구글링하다", "슬랙하다"처럼요. 영역의 대상이 말 속에 늘 바로 보이지는 않으니, 실제로 다루는 명사가 무엇인지 신중하게 생각해야 합니다.</p>
+  <p class="small">EMAILED 관계에 제목·내용 속성을 붙이면 되지 않을까요? 시간을 버는 것일 뿐입니다. 그래도 EMAILED, CC, BCC 관계가 서로 같은 이메일인지 연결할 수 없습니다.</p>
+  <div class="callout key">
+    <span class="label">일반 원칙</span>
+    <p><strong>대상을 관계 안에 인코딩하지 마세요.</strong> 관계는 대상들이 <em>어떻게</em> 연결되어 있는지와 그 연결의 품질을 전달하는 데 씁니다. 관계로 무언가를 표현하고 싶다면, 그것이 <strong>두 대상보다 많은 것과 연결될 일이 없는지</strong> 확인하세요. 관계는 정확히 시작 노드와 끝 노드만 가집니다. 나중에 셋 이상과 이어야 한다는 것을 알게 되면, 관계 안의 대상을 노드로 꺼내는 <em>호환되지 않는 변경</em>을 해야 하고, 그것을 쓰는 질의와 코드도 모두 바꿔야 합니다.</p>
+  </div>
+
+  <div class="check" data-check="t7-alias"></div>
+
+  <h3>패턴 1: 사실을 노드로 (Model facts as nodes)</h3>
+  <p>둘 이상의 대상이 일정 기간 상호작용하면 <strong>사실(fact)</strong>이 생깁니다. 사실은 관련된 각 대상과 연결된 별도의 노드로 표현합니다. 행위를 그 <em>결과물</em>로 모델링해도(이메일을 보낸 행위 → 이메일) 같은 구조가 됩니다. 시작·종료 시각은 이 중간 노드의 속성으로 둡니다.</p>
+  <table>
+    <tr><th>사실</th><th>구조</th></tr>
+    <tr><td>고용</td><td><code>(:Person)-[:EMPLOYMENT]-&gt;(:Job {start_date})-[:EMPLOYER]-&gt;(:Company)</code>, <code>(job)-[:ROLE]-&gt;(:Role)</code></td></tr>
+    <tr><td>공연</td><td><code>(:Actor)-[:PERFORMED_IN]-&gt;(:Performance {year})-[:PLAYED]-&gt;(:Role)</code>, <code>(performance)-[:FOR]-&gt;(:Story)</code></td></tr>
+    <tr><td>이메일</td><td><code>(:Person)-[:SENT]-&gt;(:Email)-[:TO]-&gt;(:Person)</code>, <code>(email)-[:CC]-&gt;(:Person)</code></td></tr>
+    <tr><td>리뷰</td><td><code>(:Person)-[:WROTE]-&gt;(:Review)-[:OF]-&gt;(:Film)</code>, <code>(review)-[:PUBLISHED_IN]-&gt;(:Publication)</code></td></tr>
+  </table>
+  <p>도메인이 진화할 때도 같은 원리가 적용됩니다. 답장과 포워딩을 <code>REPLIED_TO</code>, <code>FORWARDED</code> 관계로 덧붙이면 처음 EMAILED와 똑같이 정보가 손실됩니다. 누구에게 답장했는지(보낸 사람에게만? 전체에게?) 알 수 없고, 이미 "원래 수신자"를 뜻하는 <code>TO</code>를 포워딩에 재사용하면 원래 수신자와 포워딩 수신자를 구별할 수 없습니다. 영역의 기본으로 돌아가면, <strong>답장은 그 자체로 새 이메일이면서 답장</strong>입니다. 두 역할이니 레이블 두 개입니다.</p>
+  <pre><code>CREATE (reply:Email:Reply {id:'7'})-[:REPLY_TO]-&gt;(original),
+       (davina)-[:SENT]-&gt;(reply), (reply)-[:TO]-&gt;(bob), (reply)-[:TO]-&gt;(charlie)
+CREATE (fwd:Email:Forward {id:'12'})-[:FORWARD_OF]-&gt;(original), (bob)-[:SENT]-&gt;(fwd)-[:TO]-&gt;(charlie)</code></pre>
+  <p>이제 <code>(email)&lt;-[:REPLY_TO*1..4]-(:Reply)&lt;-[:SENT]-(replier)</code>로 답장의 답장까지 임의의 깊이로 추적할 수 있습니다.</p>
+
+  <div class="check" data-check="t7-employment"></div>
+
+  <h3>패턴 2: 복합 값은 노드로</h3>
+  <p><strong>값 타입(value type)</strong>은 정체성이 없고 값으로만 같음이 정해지는 것입니다(돈, 주소, 상품 코드). 필드가 여러 개인 복합 값 타입, 예를 들어 주소는 별도 노드로 두면 유용합니다: <code>(:Order)-[:DELIVERY_ADDRESS]-&gt;(:Address {first_line, zipcode})</code>.</p>
+
+  <h3>패턴 3: 시간</h3>
+  <ul>
+    <li><strong>타임라인 트리</strong>: 특정 기간의 모든 사건을 찾아야 한다면, 연 → 월 → 일 노드의 트리를 만들고 사건을 날짜 노드에 잇습니다. 노드는 필요할 때만 추가합니다.</li>
+    <li><strong>연결 리스트</strong>: 앞뒤 사건과의 시간 순서가 중요하면 <code>NEXT</code>(또는 <code>PREVIOUS</code>)로 잇습니다. 관계는 양방향 모두 상수 시간에 따라갈 수 있으므로 한쪽 방향만 있어도 됩니다.</li>
+    <li><strong>버전 관리</strong>: 대부분의 그래프 DB는 버전을 1급 개념으로 지원하지 않습니다. 노드와 관계에 타임스탬프를 붙이고 바뀔 때마다 보관하는 방식으로 직접 만들 수 있지만, 그 복잡성이 모든 질의로 새어 나온다는 대가가 있습니다.</li>
+  </ul>
+
+  <h3>패턴 4: 세분화된 관계 vs 일반 관계</h3>
+  <p><code>DELIVERY_ADDRESS</code>와 <code>HOME_ADDRESS</code>처럼 <strong>세분화된(fine-grained) 이름</strong>을 쓸지, <code>ADDRESS {type:'delivery'}</code>처럼 <strong>일반 관계 + 속성</strong>을 쓸지의 선택입니다.</p>
+  <ul>
+    <li>관계는 그래프로 들어가는 "왕도"입니다. <strong>관계 이름으로 구별하는 것이 탐색에서 그래프의 큰 부분을 제외하는 가장 좋은 방법</strong>입니다. 속성 값으로 따라갈지 말지 정하면 속성을 읽는 추가 I/O가 듭니다.</li>
+    <li>규칙: 관계 이름이 <strong>닫힌 집합</strong>이면 세분화된 이름을 씁니다. 최단 가중 경로의 가중치처럼 닫힌 집합이 아닌 값은 관계 속성이 맞습니다.</li>
+    <li>닫힌 집합인데 어떤 탐색은 특정 종류만, 어떤 탐색은 모든 종류를 따라가야 한다면? 질의에 <code>[:HOME_ADDRESS|WORK_ADDRESS|DELIVERY_ADDRESS]</code>처럼 다 나열하거나(종류가 많으면 번거로움), 세분화된 관계와 함께 <strong>일반 관계도 추가</strong>합니다. 결국 기준은 데이터에 던질 질문입니다.</li>
+  </ul>
+
+  <div class="demo" id="pg-addresses">
+    <div class="demo-title">두 방식 함께 두기</div>
+    <p class="demo-hint">Kim의 주소가 세분화된 관계와 일반 관계로 모두 연결되어 있습니다. 예시 질의를 비교해 보세요.</p>
+  </div>
+
+  <div class="check" data-check="c7-fine"></div>
+
+  <h3>그 밖의 지침</h3>
+  <ul>
+    <li><strong>그래프는 본래 덧붙이기에 강하다.</strong> 데이터베이스를 데이터로 넘치게 하는 것 같아도, 사실을 새 노드와 새 관계로 추가하는 것이 자연스럽습니다.</li>
+    <li><strong>쓰기 시점에 데이터를 뭉치지 마라.</strong> 질의 시점의 효율을 위해 쓰기 시점에 데이터 요소를 합치는 것은 일반적으로 나쁜 관행입니다. 묻고 싶은 질문에 맞게 모델링하면 정확한 영역 표현이 드러나고, 읽기 성능은 그래프 DB를 믿으면 됩니다. 비정규화 없이 구조화하는 법을 익히려면 그래프 DB를 믿는 법도 배워야 합니다.</li>
+    <li><strong>모델 변경의 위험도.</strong> 새 종류의 관계를 추가하는 것은 기존 질의가 그 관계를 모르므로 완전히 안전합니다. 기존 관계 타입을 쓰거나 기존 노드의 속성(값이 아니라 키)을 바꾸는 것은 안전할 수도 있지만, 대표 질의들을 다시 돌려 확인해야 합니다. 그래프에서는 마이그레이션이 평소 운영과 같은 종류의 작업입니다.</li>
+  </ul>
+
+  <div class="check" data-check="c7-anti"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="use-cases" data-title="그래프가 쓰이는 곳">
+  <div class="lesson-kicker">Lesson 8</div>
+  <h2>그래프가 쓰이는 곳</h2>
+  <p class="lead">이론적으로는 무엇이든 그래프로 모델링할 수 있지만, 조직이 실제로 그래프 DB를 고르는 데는 구체적인 이유와 사례가 있습니다.</p>
+
+  <h3>조직이 그래프 DB를 고르는 이유</h3>
+  <table>
+    <tr><th>이유</th><th>내용</th></tr>
+    <tr><td><strong>"분에서 밀리초로"</strong></td><td>온라인 시스템은 밀리초 단위로 응답해야 합니다. 관계형에서는 데이터가 커질수록 조인 비용이 드러나지만, index-free adjacency는 복잡한 조인을 빠른 탐색으로 바꿔 전체 데이터 크기와 상관없이 밀리초 성능을 유지합니다.</td></tr>
+    <tr><td><strong>훨씬 빠른 개발 주기</strong></td><td>객체 모델과 표 모델 사이의 변환 부담이 줄고, 무엇보다 업무와 기술 사이의 간극이 줄어듭니다. 전문가·아키텍트·개발자가 같은 모델을 보고 이야기하고, 그 모델이 그대로 애플리케이션에 들어갑니다.</td></tr>
+    <tr><td><strong>업무 변화에 대한 민첩성</strong></td><td>스키마 없는 모델과 데이터를 여러 방식으로 동시에 연결하는 능력 덕분에, 긴 데이터 마이그레이션 없이 업무와 함께 진화합니다.</td></tr>
+    <tr><td><strong>엔터프라이즈 준비</strong></td><td>ACID 트랜잭션, 고가용성, 수평 읽기 확장, 수십억 개 대상의 저장 같은 운영 요건을 갖춘 제품들이 있습니다.</td></tr>
+  </table>
+
+  <h3>대표적인 활용 사례</h3>
+  <ul>
+    <li><strong>소셜</strong>: 사람 사이의 연결을 이해하면 행동을 예측할 수 있습니다. 관계는 <em>명시적</em>(친구 추가, 동료 표시)일 수도, 의견·좋아요·구매·업무 결과물을 매개로 생기는 <em>암묵적</em> 관계일 수도 있습니다. 공통의 매개를 근거로 "A는 B를 알거나 좋아할 것 같다"고 말하는 순간, 소셜 분석은 추천의 영역으로 넘어갑니다.</li>
+    <li><strong>추천</strong>: 급여·세금 계산 같은 업무가 <em>연역적·정확한</em> 알고리즘이라면, 추천은 <em>귀납적·암시적</em>입니다. 구매·평가·리뷰 같은 행동으로 사람과 사물을 잇고, 그 연결의 품질과 강도까지 담아야 하므로 속성 그래프가 가장 잘 맞습니다. 질의는 하나 이상의 알려진 대상에서 출발해 주변을 탐색하는 <strong>국소적(graph-local)</strong> 질의입니다. 미리 계산한 오래된 결과 대신 최근 변화를 반영한 결과를 실시간으로 낼 수 있습니다.</li>
+    <li><strong>지리(Geo)</strong>: 그래프의 원조 사례입니다(오일러의 쾨니히스베르크 다리 문제). 도로·철도·항공·물류망의 경로 계산부터 영역 안의 관심 지점 찾기까지. R-Tree 같은 공간 인덱스도 본래 그래프 형태입니다.</li>
+    <li><strong>마스터 데이터 관리(MDM)</strong>: 사용자, 고객, 상품, 부서, 지역처럼 업무에 필수적이지만 트랜잭션은 아닌 데이터가 여러 곳에 중복·불일치 상태로 흩어져 있습니다. 그래프 DB가 MDM 솔루션 전체는 아니지만, 계층, 마스터 데이터 메타데이터, 모델과 원천 시스템 사이의 매핑을 다루는 데 이상적입니다.</li>
+    <li><strong>네트워크·데이터센터 관리</strong>: 통신망은 그 자체로 그래프입니다. 자산을 목록화하고 배치와 의존성을 파악해 영향 분석을 합니다. <em>위에서 아래로</em>(중요 고객이 의존하는 네트워크 요소는?), <em>아래에서 위로</em>(이 라우터가 고장 나면 영향받는 서비스와 고객은?), 그리고 중요 고객을 위한 이중화가 있는지.</li>
+    <li><strong>권한·접근 제어</strong>: 관리자·조직·사용자와 파일·장비·상품·계약, 그리고 접근 규칙을 저장하고 적용합니다. 계층형 디렉터리는 비계층적인 조직·의존 구조를 감당하지 못하고, 관계형으로 직접 만든 솔루션은 데이터가 커지면 조인 비용으로 느려집니다. 여기서도 top-down(이 관리자가 관리할 수 있는 리소스는?)과 bottom-up(이 리소스의 접근 설정을 바꿀 수 있는 사람은?) 질의가 모두 중요합니다.</li>
+  </ul>
+
+  <div class="callout ahead">
+    <span class="label">Module 3으로</span>
+    <p>지금까지의 사례는 대부분 <strong>한 조직이 통제하는 하나의 그래프</strong> 안의 이야기였습니다. 마스터 데이터 관리처럼 "여러 출처의 데이터를 하나로"가 핵심이 되는 순간, Module 1의 질문들이 다시 떠오릅니다. 서로 다른 시스템의 ID는 어떻게 맞추나? 같은 대상이 다른 이름이면? Module 3에서는 같은 그래프 아이디어를 <strong>웹 규모</strong>로 확장한 RDF를 배웁니다.</p>
+  </div>
+
+  <div class="check" data-check="c8-cases"></div>
+  <div class="check" data-check="c8-inductive"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="summary" data-title="정리">
+  <div class="lesson-kicker">정리</div>
+  <h2>정리: 학습 목표 점검</h2>
+  <p class="lead">펼치기 전에 먼저 자기 말로 답해 보세요.</p>
+
+  <details class="callout">
+    <summary>LO1. 노드·관계·레이블·속성으로 어떻게 모델링하나?</summary>
+    <ul>
+      <li>노드 = 사물(고유명사), 레이블 = 역할(보통명사, 여러 개 가능), 관계 = 구조(목적어를 갖는 동사, 이름 하나·방향·시작/끝 노드), 속성 = 특성(노드) 또는 강도·가중치·메타데이터(관계).</li>
+      <li>대칭 관계는 하나만 만들고 질의에서 방향을 무시한다. 일반 레이블(<code>:Asset</code>)과 구체 레이블(<code>:Server</code>)을 함께 쓸 수 있다.</li>
+      <li>화이트보드 친화적: 그린 것이 거의 그대로 저장된다. <a href="#lpg">레슨 1</a></li>
+    </ul>
+  </details>
+  <details class="callout">
+    <summary>LO2. MATCH / WHERE / RETURN / WITH를 어떻게 쓰나?</summary>
+    <ul>
+      <li>MATCH: ASCII 아트 패턴. 식별자 재사용 = 같은 노드. 레이블·속성으로 앵커를 고정하면 그 주변만 탐색.</li>
+      <li>WHERE: 속성 값·존재·레이블 조건. 관계 속성으로 거르려면 관계 식별자. <code>[:A|B*1..3]</code>로 유연한 경로.</li>
+      <li>RETURN: DISTINCT, AS, 집계(집계되지 않은 식이 그룹 기준), ORDER BY, LIMIT.</li>
+      <li>WITH: 파이프. 적은 변수만 다음 단계로. WITH … WHERE로 집계 결과 필터. <a href="#match">레슨 2</a> · <a href="#where-with">3</a> · <a href="#create">4</a></li>
+    </ul>
+  </details>
+  <details class="callout">
+    <summary>LO3. 관계형을 그래프로 옮기고 질의 기반으로 모델링하려면?</summary>
+    <ul>
+      <li>관계형: 화이트보드 → E-R → 테이블(FK, 조인 테이블) → 비정규화 → 마이그레이션 고통. 그래프: 화이트보드 그림을 레이블·속성·관계로 풍부하게.</li>
+      <li>변환 규칙: 행 → 노드, 열 → 속성, FK → 관계, 조인 테이블 → 관계(추가 열은 관계 속성), 정체성 있는/셋 이상 잇는 행 → 노드.</li>
+      <li>모델 시험: 잘 읽히는가, 질의할 수 있는가. 다섯 단계: 목표 → 질문 → 대상·관계 → 경로 표현 → 패턴.</li>
+      <li>사용자 스토리 단위로 점진적으로, 작은 예시 그래프의 테스트로 고정. 성능 테스트는 따로. <a href="#relational">레슨 5</a> · <a href="#query-driven">6</a></li>
+    </ul>
+  </details>
+  <details class="callout">
+    <summary>LO4. 어떤 패턴과 안티패턴이 있나?</summary>
+    <ul>
+      <li>안티패턴: 대상을 관계에 인코딩(EMAILED, verbing), 기존 관계를 다른 의미로 재사용(포워딩에 TO), 대칭 관계를 둘로, 쓰기 시점에 데이터 뭉치기.</li>
+      <li>패턴: 사실을 노드로(고용·공연·이메일·리뷰), 다중 레이블(<code>:Email:Reply</code>), 복합 값을 노드로(주소), 시간(타임라인 트리, 연결 리스트).</li>
+      <li>세분화된 관계(닫힌 집합, 탐색 가지치기) vs 일반 관계 + 속성(열린 값) — 필요하면 둘 다. <a href="#patterns">레슨 7</a></li>
+    </ul>
+  </details>
+
+  <h3>핵심 용어</h3>
+  <table>
+    <tr><th>용어</th><th>한 줄 정의</th></tr>
+    <tr><td>LPG</td><td>노드·관계·레이블·속성으로 이루어진 레이블 속성 그래프 모델.</td></tr>
+    <tr><td>node / relationship / label / property</td><td>사물 / 이름·방향·양 끝이 있는 연결 / 노드의 역할 / 노드·관계의 키-값.</td></tr>
+    <tr><td>Cypher</td><td>ASCII 아트 패턴으로 그래프를 질의·생성하는 선언적 질의 언어.</td></tr>
+    <tr><td>pattern matching</td><td>앵커에 고정된 패턴을 그 주변 그래프에 맞춰 보는 질의 방식.</td></tr>
+    <tr><td>ASCII-art pattern</td><td><code>(a)-[:R]-&gt;(b)</code>처럼 그림을 글자로 그린 패턴.</td></tr>
+    <tr><td>query chaining</td><td>WITH로 질의 단계를 파이프처럼 잇는 것.</td></tr>
+    <tr><td>model facts as nodes</td><td>여러 대상이 관여하는 사실·행위를 중간 노드로 표현하는 패턴.</td></tr>
+    <tr><td>fine-grained relationships</td><td>닫힌 집합의 관계 종류를 관계 이름으로 구별하는 방식.</td></tr>
+    <tr><td>whiteboard-friendly model</td><td>화이트보드 그림이 거의 그대로 데이터 모델이 되는 성질.</td></tr>
+    <tr><td>query-driven modeling</td><td>애플리케이션이 던질 질문에서 출발해 모델을 설계하고 테스트로 고정하는 방식.</td></tr>
+  </table>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="quiz" data-title="최종 평가">
+  <div class="lesson-kicker">최종 평가</div>
+  <h2>Module 2 최종 평가</h2>
+  <div id="final-quiz"></div>
+</section>
+
+</main>
+</div>
+<script src="data.js"></script>
+<script src="../assets/cypher.js"></script>
+<script src="../assets/course.js"></script>
+<script src="demos.js"></script>
+</body>
+</html>

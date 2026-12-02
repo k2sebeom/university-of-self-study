@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced Ontology in Practice — 인터랙티브 코스</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<div class="hub">
+  <p class="lesson-kicker">University of Self-Study</p>
+  <h1>Advanced Ontology in Practice</h1>
+  <p class="lead">연결된 데이터를 그래프 데이터베이스와 시맨틱 웹의 두 관점에서 처음부터 쌓아 올리는 코스입니다. 각 모듈은 개념 설명, 직접 조작해 보는 실습, 확인 문제, 최종 평가로 이루어집니다.</p>
+  <p class="small">진도와 점수는 이 브라우저(localStorage)에만 저장됩니다.</p>
+  <div class="cards" id="cards"></div>
+</div>
+<script>
+const MODULES = [
+  { id: 'm1', n: 1, href: 'module-1/index.html', title: 'Why Ontology? 연결된 데이터와 의미',
+    desc: '관계형·NoSQL이 관계에 약한 이유, 모델의 세 가지 역할, 웹의 세 가정(AAA·Open World·Nonunique Naming), 그래프 DB와 시맨틱 웹이 각각 풀려는 문제.' },
+  { id: 'm2', n: 2, href: 'module-2/index.html', title: 'Labeled Property Graph & Cypher',
+    desc: '노드·관계·레이블·속성으로 모델링하고, 브라우저에서 바로 실행되는 Cypher로 패턴 질의를 작성하기. 관계형→그래프 변환, 질의 기반·테스트 주도 모델링, 사실을 노드로 같은 패턴과 안티패턴.' },
+  { id: 'm3', n: 3, href: 'module-3/index.html', title: 'RDF & SPARQL: 웹 규모의 데이터 모델',
+    desc: '셀 하나가 트리플 하나가 되는 이유, URI로 그래프 병합하기, Turtle 직렬화와 블랭크 노드, reification과 n-ary 관계, 브라우저에서 실행되는 SPARQL(SELECT·ASK·CONSTRUCT 규칙·프로퍼티 경로·SERVICE), 그리고 같은 질문을 Cypher와 SPARQL로 비교하기.' },
+  { id: 'm4', n: 4, href: 'module-4/index.html', title: 'RDFS & Inference: 스키마가 데이터를 만든다', desc: '주장과 추론, subClassOf·subPropertyOf·domain·range, 제약이 아닌 추론 규칙, RDFS-Plus(inverse·transitive·sameAs·functional)와 SKOS.' },
+  { id: 'm5', n: 5, title: 'OWL, Validation(SHACL) & Modeling Practice', desc: 'Restriction, 모순 탐지, OWA vs CWA, SHACL, 안티패턴.' },
+];
+const cards = document.getElementById('cards');
+for (const m of MODULES) {
+  const get = (k) => { try { return JSON.parse(localStorage.getItem(`aop:${m.id}:${k}`)); } catch { return null; } };
+  const prog = get('progress'), best = get('quizBest');
+  const el = document.createElement(m.href ? 'a' : 'div');
+  el.className = 'card' + (m.href ? '' : ' locked');
+  if (m.href) el.href = m.href;
+  let meta = '';
+  if (!m.href) meta = '<span class="tag">준비 중</span>';
+  else {
+    meta += prog ? `<span class="tag accent">${prog.done} / ${prog.total} 레슨 완료</span>` : '<span class="tag">시작 전</span>';
+    if (best) meta += `<span class="tag ${best.passed ? 'good' : 'warn'}">최종 평가 ${Math.round(best.pct * 100)}% · ${best.passed ? '통과' : '미통과'}</span>`;
+  }
+  el.innerHTML = `<div class="num">MODULE ${m.n}</div><h2>${m.title}</h2><p>${m.desc}</p><div class="meta">${meta}</div>`;
+  cards.append(el);
+}
+</script>
+</body>
+</html>

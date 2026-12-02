@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 4 — RDFS &amp; Inference: 스키마가 데이터를 만든다</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-module="m4">
+<button class="menu-btn" type="button">☰ 목차</button>
+<div class="layout">
+<aside class="sidebar">
+  <a class="back" href="../index.html">← 전체 모듈</a>
+  <h1>Module 4. RDFS &amp; Inference</h1>
+  <p class="sub">스키마가 데이터를 만든다</p>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label"></div>
+  <ol class="toc" id="toc"></ol>
+</aside>
+<main>
+
+<!-- ================================================================ -->
+<section class="lesson" id="intro" data-title="시작하며">
+  <div class="lesson-kicker">Module 4 · 시작하며</div>
+  <h2>"헨리 셔츠도 셔츠잖아요"</h2>
+  <p class="lead">옷 가게 웹사이트에서 "셔츠" 분류로 샤무아 헨리 셔츠를 찾았는데 결과가 없습니다. 상품 번호로 다시 찾으니 "헨리넥" 분류에 있고, 카탈로그에는 "헨리넥은 셔츠의 한 종류"라고 적혀 있습니다. 사람에게는 당연한 이 연결을 데이터가 스스로 알게 하려면 무엇이 필요할까요? 이번 모듈의 답은 <strong>추론(inference)</strong>과, 추론으로 의미를 정하는 스키마 언어 <strong>RDFS</strong>입니다.</p>
+
+  <p>Module 3의 마지막 부분에서 SPARQL <code>CONSTRUCT</code>로 "이것을 보면 저것을 결론 내려라"라는 규칙을 손수 썼습니다. 아버지가 있으면 부모가 있고, 형제자매의 남자 형제는 삼촌이라는 식이었습니다. 이번 모듈에서는 이런 규칙 중 가장 쓸모 있는 것들을 표준이 미리 이름 붙여 둔 어휘(<code>rdfs:subClassOf</code>, <code>rdfs:domain</code>, <code>owl:inverseOf</code>, <code>owl:sameAs</code> …)로 배웁니다. 어휘를 트리플 한 줄로 선언하기만 하면, 추론기가 그에 맞는 트리플을 데이터에 더해 줍니다. 스키마가 데이터를 만드는 셈입니다.</p>
+
+  <h3>이 모듈을 마치면 할 수 있는 것</h3>
+  <ol class="objectives">
+    <li><strong>명시된(asserted) 트리플</strong>과 <strong>추론된(inferred) 트리플</strong>을 구분하고, <strong>추론이 의미를 정의한다</strong>는 관점을 설명한다.</li>
+    <li><code>rdfs:subClassOf</code>, <code>rdfs:subPropertyOf</code>, <code>rdfs:domain</code>, <code>rdfs:range</code>로 <strong>추론 결과를 예측</strong>한다.</li>
+    <li>RDFS의 <code>domain</code>/<code>range</code>가 <strong>제약(constraint)이 아니라 추론 규칙</strong>이라는 점을 설명한다.</li>
+    <li><strong>inverse, symmetric, transitive, <code>sameAs</code>, functional</strong> 속성으로 데이터 통합 문제를 푼다.</li>
+  </ol>
+
+  <h3>이번 모듈의 실습 방식</h3>
+  <p>이 페이지에는 브라우저 안에서 동작하는 <strong>학습용 추론기</strong>가 들어 있습니다. 실습 상자에 데이터와 스키마를 Turtle로 쓰면, 추론기가 규칙을 더 나올 것이 없을 때까지 반복 적용해 새 트리플을 만듭니다.</p>
+  <ul>
+    <li>상자 위의 <span class="tag">추론 끄기</span> <span class="tag">RDFS</span> <span class="tag">RDFS-Plus</span> 단추로 추론 수준을 바꿉니다. 같은 데이터에 같은 질의를 해도 답이 달라지는 것을 직접 보게 됩니다.</li>
+    <li>그래프에서 <strong>실선</strong>은 주장된(asserted) 트리플, <strong style="color:var(--good)">초록 점선</strong>은 추론된(inferred) 트리플입니다.</li>
+    <li>추론된 트리플 표의 <span class="tag">왜?</span> 단추를 누르면, 어떤 규칙이 어떤 트리플을 근거로 그 결론을 냈는지 거슬러 올라가 볼 수 있습니다.</li>
+    <li><span class="tag accent">⌨ 추론 예측</span> 과제는 추론기가 <em>새로</em> 만들 트리플을 Turtle로 적어 채점받습니다. <span class="tag accent">⌨ 추론 과제</span>는 거꾸로, 원하는 결론이 나오도록 <em>스키마</em>를 직접 써서 테스트를 통과해야 합니다. Module 3에서 쓴 <span class="tag accent">⌨ SPARQL 과제</span>도 나옵니다.</li>
+    <li>작성한 코드는 브라우저에 자동 저장됩니다.</li>
+  </ul>
+  <details class="callout">
+    <summary>학습용 추론기가 하는 일과 하지 않는 일</summary>
+    <p>추론기는 이 모듈에서 배우는 규칙 열여섯 개를 앞으로 연쇄(forward chaining) 방식으로 적용합니다. 한 라운드에 모든 규칙을 한 번씩 적용하고, 새 트리플이 하나도 나오지 않을 때까지 라운드를 반복합니다. 규칙 목록은 실습 상자의 "규칙 하나씩 켜고 끄기"에서 볼 수 있습니다.</p>
+    <p class="small">단순화한 부분: 실제 RDFS 추론기는 "<code>:p a rdf:Property</code>", "<code>:x a rdfs:Resource</code>", "모든 클래스는 자기 자신의 하위 클래스" 같은 뻔한 트리플도 대량으로 만듭니다. 이런 트리플은 학습에 방해가 되므로 만들지 않습니다. 같은 이유로 "모든 것은 자기 자신과 같다(<code>:x owl:sameAs :x</code>)"도 만들지 않습니다. 리터럴은 트리플의 주어가 될 수 없으므로, 리터럴 값에 대한 타입 결론(<code>range</code>)은 적지 않고 건수만 알려 줍니다.</p>
+  </details>
+  <div class="callout key">
+    <span class="label">미리 선언된 접두사</span>
+    <p>실습 상자와 과제는 <code>rdf:</code>, <code>rdfs:</code>, <code>owl:</code>, <code>xsd:</code> 네 접두사를 미리 선언해 둡니다. 그 밖의 접두사(<code>shop:</code>, <code>:</code> 등)는 Turtle 맨 위에 <code>@prefix</code>로 선언되어 있습니다. 실제 파일에서는 네 표준 접두사도 직접 선언해야 합니다.</p>
+  </div>
+
+  <div class="callout think">
+    <span class="label">먼저 생각해 보기</span>
+    <p>객체 지향 프로그래밍에서 <code>class Henley extends Shirt</code>라고 쓰면, 헨리 객체는 셔츠의 메서드를 물려받습니다. 그런데 헨리 클래스가 셔츠의 메서드 하나를 <em>재정의(override)</em>해 전혀 다르게 동작하게 만들 수도 있습니다. 그래도 헨리는 여전히 "셔츠"일까요? 웹에서 서로 모르는 사람들이 만든 데이터를 합칠 때, "A는 B의 하위 클래스"라는 말의 뜻이 사람마다 다르면 어떤 일이 생길까요?</p>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="inference" data-title="추론: 의미를 규칙으로 정하기">
+  <div class="lesson-kicker">Lesson 1</div>
+  <h2>추론: 의미를 규칙으로 정하기</h2>
+  <p class="lead">"헨리넥은 셔츠의 한 종류다"라는 말을 컴퓨터가 알아듣게 하는 방법은 두 가지입니다. 질의를 똑똑하게 쓰거나, 모델에 그 말의 <em>뜻</em>을 담는 것입니다. 시맨틱 웹은 뜻을 <strong>추론 규칙</strong>으로 정합니다.</p>
+
+  <h3>방법 1: 질의가 알아서 하기</h3>
+  <p>전통적인 데이터베이스 응용에서는 데이터 요소 사이의 관계를 <em>질의</em>에서 풀어냅니다. 분류 사이의 관계를 <code>:subClassOf</code>로 적어 두었다면, Module 3에서 배운 프로퍼티 경로로 "셔츠의 하위 분류를 몇 단계든 따라가 그 상품을 모두 찾아라"라고 쓸 수 있습니다.</p>
+  <pre><code>SELECT ?item
+WHERE { ?class rdfs:subClassOf* shop:Shirts .
+        ?item  a ?class . }</code></pre>
+  <p>잘 동작합니다. 하지만 "헨리넥은 셔츠"라는 지식이 이 <em>질의 안에</em> 숨어 있습니다. 셔츠를 찾는 질의를 쓰는 사람마다 이 경로를 기억해 써야 하고, 누군가 하나라도 빠뜨리면 그 화면에서는 헨리 셔츠가 사라집니다.</p>
+
+  <h3>방법 2: 모델이 뜻을 담기 — 추론</h3>
+  <p>시맨틱 웹은 다른 길을 택합니다. 데이터가 <em>스스로 어떻게 쓰여야 하는지</em>를 데이터 안에 표현하게 하는 것입니다. 그 열쇠가 <strong>추론(inferencing)</strong>입니다. 시맨틱 웹에서 추론이란 <strong>주어진 정보로부터 관련된 다른 정보를 결정해, 그것을 마치 주어진 것처럼 다루는 일</strong>입니다. 헨리넥과 셔츠의 예에서는 "헨리넥의 모든 원소는 셔츠의 원소이기도 하다"고 추론합니다.</p>
+  <p>"넓은 개념과 좁은 개념"이라는 관계 자체는 낯설지 않습니다. 시소러스를 만드는 사람은 셔츠를 헨리넥의 <em>상위어(broader term)</em>라고 부르고, 객체 지향 프로그래머는 헨리넥이 셔츠를 <em>확장(extends)</em>한다고 말합니다. RDF 스키마 언어(RDFS)에서는 <code>shop:Henleys rdfs:subClassOf shop:Shirts</code>라고 씁니다. 문제는 그렇게 <em>말하는</em> 것이 아니라, 그 말이 <em>무슨 뜻인지</em>입니다.</p>
+  <table>
+    <tr><th>체계</th><th>"좁은 개념 ⊂ 넓은 개념"의 뜻을 정하는 방식</th></tr>
+    <tr><td>시소러스</td><td>비형식적. 넓은 용어로 검색하면 좁은 용어로 분류된 것도 찾아 준다는 <em>관례</em>.</td></tr>
+    <tr><td>객체 지향 프로그래밍</td><td>프로그램의 동작으로. 하위 클래스 객체는 상위 클래스의 메시지에 응답하되, 재정의하면 다르게 동작할 수 있음.</td></tr>
+    <tr><td>시맨틱 웹 (RDFS, OWL)</td><td><strong>추론 규칙</strong>으로. "이런 트리플이 있으면, 이런 트리플을 더할 수 있다."</td></tr>
+  </table>
+
+  <h3>subClassOf의 뜻 = 규칙 하나</h3>
+  <p>"B가 C의 하위 클래스"의 뜻은 "B의 모든 원소는 C의 원소이기도 하다"입니다. 이를 추론 규칙으로 쓰면 이렇습니다.</p>
+  <pre><code>IF    ?A rdfs:subClassOf ?B .
+AND   ?x rdf:type ?A .
+THEN  ?x rdf:type ?B .</code></pre>
+  <p>A가 B의 하위 클래스이면, A 타입인 것은 무엇이든 B 타입이기도 합니다. 이 간단한 문장이 RDFS에서 <code>rdfs:subClassOf</code>가 뜻하는 <em>전부</em>입니다. 이 규칙을 <strong>타입 전파 규칙(type propagation rule)</strong>이라고 부르겠습니다. 프로그래밍 언어의 IF/THEN과 똑같은 모양이어서, RDFS와 OWL 모델링에서 가장 많이 쓰이는 일꾼입니다.</p>
+  <p>Module 3의 <code>CONSTRUCT</code>를 기억한다면, 이 규칙은 질의 하나로도 적을 수 있습니다. 이 모듈에서는 모든 규칙을 이 두 가지 모양(IF/THEN, CONSTRUCT) 중 하나로 보여 줍니다.</p>
+  <pre><code>CONSTRUCT { ?x rdf:type ?B }
+WHERE     { ?A rdfs:subClassOf ?B .
+            ?x rdf:type ?A . }</code></pre>
+
+  <div class="callout pitfall">
+    <span class="label">객체 지향의 상속과 같은 듯 다르다</span>
+    <p>객체 지향에서 하위 클래스 객체가 상위 클래스의 메서드에 응답하는 이유를 시맨틱 웹식으로 말하면 "그 객체가 상위 클래스의 원소<em>이기도</em> 하기 때문"입니다. 여기까지는 같습니다. 그러나 객체 지향에서는 하위 클래스가 메서드를 <strong>재정의</strong>하면 상위 클래스의 정의가 무시됩니다. 시맨틱 웹의 논리에서는 이런 일이 허용되지 않습니다. 헨리넥은 무엇을 더 말하든 여전히 셔츠이고, 셔츠에 대해 성립하는 것은 헨리넥에도 성립합니다.</p>
+  </div>
+
+  <h3>왜 하필 추론으로 뜻을 정할까</h3>
+  <p>웹의 데이터는 서로 모르는 여러 출처에서 와서 합쳐집니다. 합쳐 놓고 보면 누구도 예상하지 못한 조합이 생깁니다. 예를 들어 한 출처는 <code>:Surgeon rdfs:subClassOf :Staff</code>, 다른 출처는 <code>:Surgeon rdfs:subClassOf :Physician</code>이라고 말했다면, 한 클래스가 두 클래스의 하위 클래스가 됩니다. 이게 무슨 뜻일까요?</p>
+  <p>객체 지향에서는 이것이 유명한 <strong>다중 상속</strong> 문제여서 언어마다 답이 다릅니다. 금지하는 언어(C#)도 있고, 인터페이스와 구현의 상속을 나누는 언어(Java)도 있습니다. 시맨틱 웹에서는 토론이 필요 없습니다. <strong>규칙을 두 번 적용하면 됩니다.</strong> 외과의는 직원이기도 하고 의사이기도 합니다. 뜻이 규칙으로 정해져 있으므로, 새로운 조합의 뜻도 규칙들이 맞물려 저절로 정해집니다. 출처마다 해석이 갈리지 않는다는 점이 웹 규모의 통합에 꼭 필요한 성질입니다.</p>
+
+  <h3>주장된 트리플과 추론된 트리플</h3>
+  <p>추론과 질의를 두 단계로 나눠 생각하면 편합니다. 먼저 추론기가 규칙으로 만들 수 있는 트리플을 모두 만들고, 그다음 보통의 SPARQL 엔진이 그렇게 불어난 저장소에 질의합니다. 이렇게 보면 두 종류의 트리플을 구분할 수 있습니다.</p>
+  <ul>
+    <li><strong>주장된 트리플(asserted triples)</strong>: 원래 저장소에 데이터 출처가 넣은 트리플입니다. 여러 출처를 병합해 만든 저장소라면 병합된 트리플이 모두 주장된 것입니다.</li>
+    <li><strong>추론된 트리플(inferred triples)</strong>: 추론기가 규칙에 따라 <em>더한</em> 트리플입니다.</li>
+  </ul>
+  <p>추론기가 이미 주장된 트리플을 또 추론할 수도 있습니다. 그런 트리플은 여전히 <em>주장된</em> 것으로 칩니다. 그리고 중요한 점: 둘 사이에 <strong>논리적인 차이는 없습니다</strong>. 추론된 트리플은 주장된 트리플과 똑같이 다음 추론의 근거가 됩니다. 이 책과 이 코스에서는 추론된 트리플을 점선으로 그리는 관례를 따릅니다.</p>
+
+  <div class="demo" id="demo-catalog">
+    <div class="demo-title">카탈로그에서 셔츠 찾기</div>
+    <p class="demo-hint">처음에는 추론이 꺼져 있습니다. "셔츠 찾기" 질의를 실행한 뒤 <b>RDFS</b>를 눌러 같은 질의의 답이 어떻게 바뀌는지 보세요. 추론된 트리플 표에서 <code>shop:ChamoisHenley a shop:MensWear</code>의 "왜?"를 누르고, 근거 안의 추론된 트리플을 한 번 더 펼쳐 보세요. 마지막으로 Turtle에 <code>shop:Polos rdfs:subClassOf shop:Shirts . shop:Pique a shop:Polos .</code>를 더해 보세요.</p>
+  </div>
+
+  <p>데모에서 <code>shop:ClassicOxford a shop:Shirts</code>는 타입 전파 규칙으로도 나오는 트리플이지만 이미 주장되어 있으므로 추론된 트리플 목록에 다시 나오지 않습니다. 또 <code>shop:Henleys rdfs:subClassOf shop:MensWear</code>도 추론되었습니다. RDFS에는 "하위 클래스의 하위 클래스는 하위 클래스"라는 연쇄 규칙도 있기 때문입니다. 연쇄 규칙이 없어도 개별 상품의 타입은 타입 전파를 두 번 거쳐 똑같이 나옵니다. 추론된 트리플이 다음 추론의 근거가 되기 때문입니다.</p>
+
+  <div class="callout key">
+    <span class="label">핵심 정리</span>
+    <ul>
+      <li><strong>추론</strong>: 주어진 트리플로부터 새 트리플을 결정해, 주장된 것처럼 다루는 일.</li>
+      <li>시맨틱 웹은 어휘의 <strong>뜻을 추론 규칙으로 정의</strong>합니다. <code>rdfs:subClassOf</code>의 뜻은 타입 전파 규칙 하나가 전부입니다.</li>
+      <li>규칙으로 정했기 때문에 다중 상속 같은 새 조합의 뜻도 규칙을 겹쳐 적용하면 저절로 정해집니다. 출처마다 해석이 갈리지 않습니다.</li>
+      <li><strong>주장된</strong> 트리플은 출처가 넣은 것, <strong>추론된</strong> 트리플은 추론기가 더한 것. 둘은 논리적으로 동등하고, 추론된 트리플도 다음 추론의 근거가 됩니다.</li>
+    </ul>
+  </div>
+
+  <div class="check" data-check="c1-define"></div>
+  <div class="check" data-check="c1-asserted"></div>
+  <div class="check" data-check="p1-catalog"></div>
+  <div class="check" data-check="c1-oop"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="when" data-title="추론은 언제 일어나나">
+  <div class="lesson-kicker">Lesson 2</div>
+  <h2>추론은 언제, 어디서 일어나나</h2>
+  <p class="lead">RDFS와 OWL 표준은 <em>어떤</em> 추론이 타당한지를 정할 뿐, 추론을 <em>언제</em> 하고 결과를 <em>어디에</em> 둘지는 정하지 않습니다. 구현이 고를 수 있는 선택지와 그 대가를 봅니다.</p>
+
+  <h3>추론기는 질의 엔진 옆에 선다</h3>
+  <p>Module 3에서 본 시맨틱 웹 응용의 구조(변환기·파서 → RDF 저장소 → 질의 엔진 → 응용)에 한 가지가 더해집니다. 응용과 저장소 사이에서 질의 엔진과 나란히 서는 <strong>추론 엔진</strong>입니다. 응용은 주장된 트리플뿐 아니라 추론될 수 있는 트리플까지 반영한 답을 받습니다.</p>
+  <pre class="ascii">  응용 (분석, 화면, …)
+          │ 질의
+  ┌───────┴────────────────┐
+  │  추론 엔진 + 질의 엔진  │  ← RDFS 추론기는 RDFS 규칙만, OWL 추론기는 더 많은 규칙을
+  └───────┬────────────────┘
+          │
+  RDF 저장소 (병합)  ←  변환기·스크래퍼, 파서  ←  RDF 파일, 웹 페이지, 표, 데이터베이스</pre>
+  <p>추론 엔진의 힘은 <strong>어떤 추론 규칙들을 지원하느냐</strong>로 정해집니다. RDFS 추론기는 RDFS 표준이 정한 소수의 규칙을, OWL 추론기는 그보다 훨씬 많은 규칙을 지원합니다. 추론 기능이 없는 엔진에게 <code>rdfs:subClassOf</code>는 그냥 이름이 특이한 술어일 뿐입니다.</p>
+
+  <h3>캐시된 추론과 그때그때 추론</h3>
+  <p>추론한 트리플을 어떻게 다룰지에는 두 극단이 있습니다.</p>
+  <table>
+    <tr><th></th><th>캐시된 추론 (cached inferencing)</th><th>그때그때 추론 (just-in-time inferencing)</th></tr>
+    <tr><td>방식</td><td>패턴이 보이는 즉시 추론된 트리플을 저장소에 넣어 둔다</td><td>저장하지 않고, 질의가 올 때마다 필요한 추론을 한다</td></tr>
+    <tr><td>장점</td><td>설명·구현이 쉽고, 질의가 빠르다</td><td>저장 공간을 아끼고, 데이터가 바뀌어도 늘 맞는 답</td></tr>
+    <tr><td>대가</td><td>트리플 수가 폭발할 수 있고, <strong>데이터가 바뀔 때 관리가 어렵다</strong></td><td>같은 추론을 질의마다 반복할 수 있다</td></tr>
+  </table>
+  <p>변화 관리 문제를 자세히 봅시다. 주장된 트리플 하나가 삭제되면, 그 트리플을 근거로 추론했던 트리플도 지워야 할까요? 꼭 그렇지는 않습니다. 같은 트리플이 <strong>여러 경로로</strong> 추론될 수 있기 때문입니다. 근거 하나가 사라졌다고 결론을 지우면, 다른 근거로 여전히 성립하는 결론까지 잃습니다. 반대로 아무것도 지우지 않으면 근거가 사라진 결론이 남아 틀린 답을 냅니다. 질의할 때마다 다시 계산하는 방식은 이 문제를 아예 겪지 않습니다.</p>
+
+  <div class="demo" id="demo-cache">
+    <div class="demo-title">트리플을 지우면 추론은 어떻게 되나</div>
+    <p class="demo-hint">왼쪽 목록에서 주장된 트리플의 체크를 해제해 "삭제"해 보세요. 캐시된 저장소(한 번 추론해 저장해 둔 것)와 그때그때 추론이 내놓는 "셔츠" 목록을 비교하세요. <code>shop:ClassicOxford a shop:Oxfords</code>를 지울 때와 <code>shop:Henleys rdfs:subClassOf shop:Shirts</code>를 지울 때 결과가 어떻게 다른지 보세요.</p>
+  </div>
+
+  <h3>추론을 아예 하지 않는 변형: 질의 다시 쓰기</h3>
+  <p>그때그때 추론의 중요한 변형으로, 명시적인 추론을 전혀 하지 않는 방식도 있습니다. Lesson 1의 <code>rdfs:subClassOf*</code> 질의처럼, 질의 자체가 원하는 것을 직접 표현하는 것입니다. 실제로 일부 시스템은 사용자의 질의를 받아 스키마를 보고 이런 경로가 들어간 질의로 <em>다시 써서</em> 실행합니다.</p>
+
+  <h3>추론은 명세다</h3>
+  <p>추론 엔진을 쓰지 않는다면 추론 규칙은 쓸모가 없을까요? 그렇지 않습니다. <code>subClassOf*</code> 질의가 돌려준 것이 정말 셔츠라는 것은 어떻게 알까요? Java나 SQL로 "셔츠의 하위 분류(와 그 하위 분류…)의 상품을 모두 모으는" 프로그램을 짰을 때도 같은 질문을 할 수 있습니다. 답은 모델에 있습니다. 헨리넥이 셔츠의 하위 클래스이므로 모델의 형식적 의미에 따라 모든 헨리넥은 셔츠이고, 그래서 이 질의의 결과는 모두 셔츠임이 보장됩니다.</p>
+  <p>이런 의미에서 <strong>모델은 명세(specification)</strong>입니다. 어떤 질의나 프로그램이 맞는지 다툴 때 모델이 판정 기준이 됩니다. 모델이 RDFS, RDFS-Plus, OWL처럼 자동 추론이 가능한 언어로 쓰여 있다면 명세는 <strong>실행 가능(executable)</strong>합니다. 프로그램을 돌려 모델이 정확히 무엇을 뜻하는지 확인할 수 있다는 뜻입니다. 명세는 프로그램이 <em>무엇을</em> 해야 하는지 알려 줄 뿐 <em>어떻게</em> 할지는 정하지 않습니다. 범용 추론기를 쓰든, 확장된 질의를 쓰든, 다른 언어로 프로그램을 짜든, 같은 모델로 정당화한다면 여러 사람이 만든 시스템이 서로 일관된 답을 냅니다.</p>
+
+  <div class="callout key">
+    <span class="label">핵심 정리</span>
+    <ul>
+      <li>추론 엔진은 질의 엔진과 함께 응용과 저장소 사이에 섭니다. 엔진의 힘은 지원하는 규칙의 집합으로 정해집니다.</li>
+      <li><strong>캐시된 추론</strong>은 결과를 저장(빠름, 변경 관리 어려움), <strong>그때그때 추론</strong>은 질의 때 계산(저장 절약, 반복 계산). 같은 트리플이 여러 근거로 추론될 수 있어서, 삭제 처리가 어렵습니다.</li>
+      <li>명시적 추론 없이 <strong>질의를 다시 써서</strong> 같은 답을 얻을 수도 있습니다.</li>
+      <li>어떻게 구현하든 추론 규칙은 <strong>실행 가능한 명세</strong>로서 질의와 프로그램이 맞는지 판정합니다.</li>
+    </ul>
+  </div>
+
+  <div class="check" data-check="c2-retract"></div>
+  <div class="check" data-check="c2-choose"></div>
+  <div class="check" data-check="t2-rewrite"></div>
+  <div class="check" data-check="c2-spec"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="rdfs" data-title="RDFS: 스키마도 트리플이다">
+  <div class="lesson-kicker">Lesson 3</div>
+  <h2>RDFS: 스키마도 트리플이다</h2>
+  <p class="lead">RDF가 그래프에 관한 것이라면, RDF 스키마 언어(RDFS)는 <strong>집합</strong>에 관한 것입니다. 어떤 것들이 어떤 집합(클래스)에 속하고, 집합과 속성이 서로 어떻게 관련되는지를 말하는 어휘입니다. 그리고 그 어휘 자체도 트리플입니다.</p>
+
+  <h3>스키마 언어는 무엇을 하나</h3>
+  <p>익숙한 기술마다 스키마 언어가 있지만 하는 일은 제각각입니다.</p>
+  <ul>
+    <li><strong>XML Schema</strong>는 문서에 허용되는 형식을 정합니다. 어떤 문서가 스키마에 <em>맞는지(valid)</em> 자동으로 판정할 수 있습니다.</li>
+    <li><strong>관계형 데이터베이스 스키마</strong>는 표의 열 이름과 키를 정해 데이터를 <em>해석</em>하게 합니다. 그 정보는 행마다 바뀌지 않으므로 표 밖에 둡니다.</li>
+    <li><strong>객체 지향의 클래스 구조</strong>는 데이터를 기술할 뿐 아니라, 상속 정책에 따라 인스턴스에서 쓸 수 있는 메서드와 그 <em>동작</em>을 정합니다.</li>
+  </ul>
+  <p>공통점은 하나입니다. 스키마는 <strong>데이터에 관한 정보</strong>입니다. RDFS의 핵심 생각은 스키마가 데이터에 <em>의미</em>를 주어야 한다는 것이고, RDFS는 그 의미를 <strong>추론 패턴</strong>으로 정합니다.</p>
+
+  <h3>스키마도 데이터와 같은 트리플</h3>
+  <p>대부분의 모델링 체계에서는 데이터와 스키마가 분명히 나뉩니다. 관계형 스키마는 보통 데이터베이스의 표로 표현되지 않고, XML DTD는 XML 문서가 아닙니다. RDF에서는 처음부터 스키마 언어를 <strong>RDF로</strong> 정의했습니다. 모든 스키마 정보가 트리플이고, 스키마 자원과 데이터 자원의 관계도 다른 관계와 똑같이 트리플로 적습니다.</p>
+  <pre><code>:Surgeon   rdf:type rdfs:Class .     # "외과의"라는 집합이 있다
+:Physician rdf:type rdfs:Class .
+:Kildare   rdf:type :Surgeon .       # 킬데어는 그 집합의 원소다</code></pre>
+  <p><code>rdfs:Class</code>는 RDFS에서 집합(클래스)을 나타내는 타입입니다. 이것이 스키마에 관한 트리플이라는 것은 <code>rdfs:</code> 네임스페이스의 특별한 이름을 썼다는 점으로만 알 수 있습니다. 그런데 무엇이 새로울까요? Module 3에서도 <code>rdf:type</code>으로 집합의 원소임을 말했습니다. 다른 점은 <em>원소라는 것의 뜻</em>입니다. RDF만으로는 <code>rdf:type</code>도 다른 술어와 다를 바 없었지만, RDFS는 추론으로 그 뜻을 정합니다.</p>
+  <p>또 하나의 결과가 있습니다. 스키마가 트리플이므로 스키마에도 <strong>AAA</strong>(누구나 무엇에 대해서든 무엇이든 말할 수 있다)가 적용됩니다. 스키마 정보도 웹에 흩어져 있을 수 있고, 남의 클래스에 대해 내가 새 관계를 말할 수도 있습니다. RDFS는 새 문법을 하나도 더하지 않습니다. 몇몇 자원(<code>rdfs:subClassOf</code> 등)을 골라 "이 자원이 든 트리플은 표준이 정한 특별한 뜻이 있다"고 정했을 뿐입니다.</p>
+
+  <h3><code>rdfs:subClassOf</code>: 연쇄까지</h3>
+  <p>Lesson 1의 타입 전파 규칙에 더해, RDFS에는 하위 클래스 관계 자체가 이어진다는 규칙도 있습니다. A ⊂ B이고 B ⊂ C이면 A ⊂ C입니다.</p>
+  <pre><code>IF ?A rdfs:subClassOf ?B . ?B rdfs:subClassOf ?C .   THEN ?A rdfs:subClassOf ?C .</code></pre>
+
+  <h3><code>rdfs:subPropertyOf</code>: 관계의 계층</h3>
+  <p>용어에는 명사(클래스)만 있는 것이 아니라 동사(속성)도 있습니다. "형제"는 "형제자매"보다 구체적인 관계입니다. 누군가가 내 형제라면 내 형제자매이기도 합니다. RDFS는 이것을 <code>rdfs:subPropertyOf</code>로 표현하고, 그 뜻을 다음 규칙으로 정합니다.</p>
+  <pre><code>CONSTRUCT { ?x ?r ?y }
+WHERE     { ?x ?q ?y .
+            ?q rdfs:subPropertyOf ?r . }</code></pre>
+  <p>어떤 트리플이든, 술어를 그 상위 속성으로 바꾼 트리플을 더할 수 있다는 뜻입니다. 예를 들어 보겠습니다. 한 회사는 여러 방식으로 사람을 씁니다. 직접 고용하기도 하고(<code>:isEmployedBy</code>), 계약하기도 합니다(<code>:contractsTo</code>). 계약자 중에는 프리랜서(<code>:freeLancesTo</code>)도 있고 중개 회사를 거친 사람(<code>:indirectlyContractsTo</code>)도 있습니다. 이들은 모두 이 회사를 위해 일합니다(<code>:worksFor</code>).</p>
+  <pre><code>:freeLancesTo          rdfs:subPropertyOf :contractsTo .
+:indirectlyContractsTo rdfs:subPropertyOf :contractsTo .
+:isEmployedBy          rdfs:subPropertyOf :worksFor .
+:contractsTo           rdfs:subPropertyOf :worksFor .</code></pre>
+  <p>골드먼이 고용되어 있고(<code>:Goldman :isEmployedBy :TheFirm</code>), 스펜스가 프리랜서이며, 롱이 중개 회사를 거쳐 계약했다면, 골드먼은 바로 <code>:worksFor</code>로 이어집니다. 스펜스와 롱은 먼저 <code>:contractsTo</code>가 추론되고, 그렇게 추론된 트리플에서 다시 <code>:worksFor</code>가 추론됩니다. 속성 계층 어딘가에서 성립하는 관계는 그 위의 모든 속성으로도 성립합니다. 클래스 계층처럼 구체적인 속성이 아래에, 일반적인 속성이 위에 있습니다.</p>
+
+  <div class="demo" id="demo-employ">
+    <div class="demo-title">회사를 위해 일하는 사람</div>
+    <p class="demo-hint">"규칙 하나씩 켜고 끄기"를 펼쳐 <b>subPropertyOf: 관계 전파</b> 규칙만 켜고 끄며 <code>:worksFor</code> 질의의 결과를 보세요. 이어서 <code>:Kim :internsAt :TheFirm .</code>을 더하고, 인턴도 회사를 위해 일하도록 스키마 한 줄을 더해 보세요.</p>
+  </div>
+
+  <div class="callout pitfall">
+    <span class="label">속성 계층은 클래스 도표가 아니다</span>
+    <p>객체 지향에는 <code>rdfs:subPropertyOf</code>에 해당하는 것이 없습니다. 객체 지향에서 속성(필드)은 클래스 안에 정의되므로, 클래스와 무관하게 속성끼리 관계를 맺을 수 없습니다. RDF에서 속성은 클래스와 독립된 자원이어서 속성끼리 관계를 맺을 수 있습니다. 혼동은 대개 다른 데서 옵니다. 위와 같은 속성 계층 그림을 클래스 계층 그림으로 잘못 읽는 것입니다. <code>:worksFor</code>는 "일하는 사람들의 집합"이 아니라 사람과 회사 사이의 <em>관계</em>입니다.</p>
+  </div>
+
+  <div class="callout key">
+    <span class="label">핵심 정리</span>
+    <ul>
+      <li>스키마는 데이터에 관한 정보. RDFS는 그 의미를 <strong>추론</strong>으로 정합니다.</li>
+      <li>RDFS 스키마는 <strong>RDF 트리플</strong>입니다. 새 문법이 아니라 특별한 뜻을 정해 둔 자원들이고, 스키마에도 AAA가 적용됩니다.</li>
+      <li><code>rdfs:subClassOf</code>: 타입 전파 + 연쇄. <code>rdfs:subPropertyOf</code>: 술어를 상위 속성으로 바꾼 트리플 + 연쇄.</li>
+      <li>추론된 트리플이 다시 규칙의 입력이 되어 계층 위쪽까지 결론이 올라갑니다.</li>
+    </ul>
+  </div>
+
+  <div class="check" data-check="c3-schema"></div>
+  <div class="check" data-check="p3-family"></div>
+  <div class="check" data-check="c3-count"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="domain-range" data-title="domain과 range: 쓰임새로 타입 정하기">
+  <div class="lesson-kicker">Lesson 4</div>
+  <h2>domain과 range: 쓰임새로 타입 정하기</h2>
+  <p class="lead">어떤 속성이 쓰였다는 사실만으로 주어와 목적어가 어떤 종류인지 알 수 있다면 어떨까요? <code>rdfs:domain</code>과 <code>rdfs:range</code>는 속성과 클래스를 잇는 RDFS의 두 어휘이고, 그 뜻은 역시 규칙 하나씩입니다.</p>
+
+  <h3>두 규칙</h3>
+  <p>수학에서 함수의 정의역(domain)은 함수가 정의된 값들, 치역(range)은 함수가 가질 수 있는 값들입니다. RDFS의 <code>rdfs:domain</code>과 <code>rdfs:range</code>는 이 말에서 이름을 빌려 왔습니다. 속성 P에 대해 <code>:P rdfs:domain :D</code>와 <code>:P rdfs:range :R</code>을 말하면, 비형식적으로는 "P는 D의 원소를 R의 원소에 잇는다"는 뜻입니다. 형식적인 뜻은 다음 두 규칙입니다.</p>
+  <pre><code># domain: P를 쓴 트리플의 주어는 D 타입이다
+CONSTRUCT { ?x rdf:type ?D } WHERE { ?P rdfs:domain ?D . ?x ?P ?y . }
+
+# range: P를 쓴 트리플의 목적어는 R 타입이다
+CONSTRUCT { ?y rdf:type ?R } WHERE { ?P rdfs:range ?R . ?x ?P ?y . }</code></pre>
+  <p>속성 P를 쓴 트리플이 <em>하나라도</em> 있으면, 주어(domain)와 목적어(range)의 타입이 결론 납니다. 이 규칙은 생각보다 <strong>공격적</strong>입니다. 트리플 하나의 쓰임새만 보고 대상의 종류를 단정하기 때문입니다.</p>
+
+  <h3>domain과 subClassOf가 맞물리면</h3>
+  <p>간단한 클래스 계층 하나를 봅시다. 기혼 여성은 여성의 하위 클래스이고, "결혼 전 성(maiden name)"이라는 속성의 domain은 기혼 여성입니다.</p>
+  <pre><code>:MarriedWoman   rdfs:subClassOf :Woman .
+:hasMaidenName  rdfs:domain     :MarriedWoman .
+
+:Karen :hasMaidenName "Stephens" .</code></pre>
+  <p>캐런이 여성인지 전혀 몰라도, domain 규칙으로 <code>:Karen a :MarriedWoman</code>이 나오고, 이어서 타입 전파로 <code>:Karen a :Woman</code>이 나옵니다. 캐런에게만 그런 것이 아닙니다. <code>:hasMaidenName</code>을 가진 것은 무엇이든 <code>:Woman</code>으로 결론 납니다. 즉 이 모델에서는 사실상 "<code>:hasMaidenName</code>의 domain이 <code>:Woman</code>이기도 하다"고 말할 수 있습니다. 일반화하면, <strong>domain(또는 range)으로 준 클래스의 상위 클래스는 모두 domain(range)처럼 동작</strong>합니다.</p>
+  <p class="small">정밀하게 말하면, RDFS 표준의 추론 규칙은 <code>:hasMaidenName rdfs:domain :Woman</code>이라는 <em>트리플 자체</em>를 만들어 내지는 않습니다. 하지만 이 속성을 쓴 개별 대상에 대한 결론은 그 트리플이 있을 때와 똑같습니다. 이 추론기도 트리플 자체는 만들지 않습니다.</p>
+
+  <div class="callout pitfall">
+    <span class="label">상속이 위로 거슬러 올라간다?</span>
+    <p>객체 지향에 익숙하면 <code>:P rdfs:domain :C</code>를 "P라는 변수가 클래스 C에 <em>정의되어 있다</em>"로 읽기 쉽습니다. 그렇게 읽으면 방금 본 결과는 "<code>hasMaidenName</code>이 기혼 여성에 정의되었는데, 상위 클래스인 여성으로 올라갔다", 즉 상속이 거꾸로 일어난 것처럼 보입니다. 잘못은 그 읽기 방식에 있습니다. AAA 때문에 시맨틱 웹의 속성은 어디에든 쓸 수 있고 어떤 클래스에도 속하지 않습니다. <code>hasMaidenName</code>은 domain 선언 전에도 후에도 우주의 어떤 자원에든 쓸 수 있었습니다. 시맨틱 웹에서 "속성이 클래스에 정의되어 있다"는 말은 언제나 부정확합니다. RDFS 관계는 그 속성이 쓰였을 때 <em>어떤 추론을 할 수 있는지</em>를 말할 뿐입니다.</p>
+  </div>
+
+  <h3>쓰임새로 분류하기</h3>
+  <p>해운 회사의 선박 표를 봅시다. 처녀 항해일(<code>maidenVoyage</code>), 다음 출항일(<code>nextDeparture</code>), 퇴역일(<code>decommissionedDate</code>), 파괴일(<code>destructionDate</code>), 선장(<code>hasCommander</code>) 칸이 있고, 칸이 비어 있는 배도 있습니다.</p>
+  <table>
+    <tr><th>이름</th><th>처녀 항해</th><th>다음 출항</th><th>퇴역</th><th>파괴</th><th>선장</th></tr>
+    <tr><td>Berengaria</td><td>1913-06-16</td><td>–</td><td>1938</td><td>–</td><td>Johnson</td></tr>
+    <tr><td>QEII</td><td>1969-05-02</td><td>2010-03-04</td><td>–</td><td>–</td><td>Warwick</td></tr>
+    <tr><td>Titanic</td><td>1912-04-10</td><td>–</td><td>–</td><td>1912-04-14</td><td>Smith</td></tr>
+    <tr><td>Constitution</td><td>1798-07-22</td><td>2009-01-12</td><td>–</td><td>–</td><td>Preble</td></tr>
+  </table>
+  <p>배를 상태별 하위 클래스로 자동 분류하고 싶습니다. 처녀 항해를 한 적이 있으면 <em>취역한 배(DeployedVessel)</em>, 다음 출항이 잡혀 있으면 <em>운항 중인 배(InServiceVessel)</em>, 퇴역일이나 파괴일이 있으면 <em>운항하지 않는 배(OutOfServiceVessel)</em>입니다. 규칙을 따로 쓸 필요 없이 domain 선언만으로 됩니다.</p>
+  <pre><code>ship:maidenVoyage       rdfs:domain ship:DeployedVessel .
+ship:nextDeparture      rdfs:domain ship:InServiceVessel .
+ship:decommissionedDate rdfs:domain ship:OutOfServiceVessel .
+ship:destructionDate    rdfs:domain ship:OutOfServiceVessel .</code></pre>
+  <p>표의 다른 칸에 있는 대상에 대해서도 결론을 낼 수 있습니다. 계급을 클래스로 두고(<code>ship:Captain rdfs:subClassOf ship:Officer</code>), <code>ship:hasCommander rdfs:range ship:Captain</code>이라고 하면, 네 선장은 모두 대령(Captain)이자 장교(Officer)가 됩니다.</p>
+  <p>값이 <em>정의되어 있는</em> 것만 골라내는 데도 같은 방법을 씁니다. 단체 관광 일정 시스템이 다음 출항일이 정해진 배만 받아야 한다면, <code>ship:DepartingVessel</code>이라는 클래스를 만들어 <code>ship:nextDeparture</code>의 domain으로 선언하면 됩니다. 표에서는 컨스티튜션호와 QEII만 그 클래스에 들어갑니다.</p>
+
+  <div class="demo" id="demo-ships">
+    <div class="demo-title">선박 분류하기</div>
+    <p class="demo-hint">예시 질의로 각 클래스에 누가 들어가는지 보세요. 타이태닉호의 <code>ship:destructionDate</code> 줄을 지우면 무엇이 달라질까요? 범위가 리터럴인 경우(<code>ship:maidenVoyage rdfs:range xsd:date</code>를 더해 보세요)에는 왜 아무 트리플도 생기지 않는지 상태 메시지를 읽어 보세요.</p>
+  </div>
+
+  <h3>지식을 기술하는 도구가 아니라 지식을 발견하는 도구</h3>
+  <p>domain과 range는 다른 모델링 체계의 비슷한 개념과 크게 다릅니다. 객체 지향이나 XML에서는 이런 선언으로 정보를 <em>검증</em>하지만, RDFS에서는 <strong>옛 정보로부터 새 정보를 결정</strong>하는 데 씁니다. 처음 배우는 사람이 domain과 range를 다루기 어렵다고 느끼는 것은 흔한 일입니다. RDFS, 특히 domain과 range는 <strong>지식 기술(knowledge description)보다 지식 발견(knowledge discovery)</strong>의 도구로 이해하면 쉬워집니다. 웹에서는 다른 곳에서 온 정보를 어떻게 해석해야 할지 미리 알 수 없습니다. domain과 range는 그 정보의 <em>쓰임새</em>에서 새로운 사실을 발견하게 해 줍니다.</p>
+  <p>그래서 domain과 range는 가볍게 쓰면 안 됩니다. 단순히 "이 클래스와 관련된 속성들을 묶어 두자"는 용도로 쓰면, 위에서 본 것 같은 분류 결과가 의도치 않게 생깁니다. 권장하는 사용법은 분류나 걸러내기처럼 <strong>특정한 지식 발견 패턴을 의도할 때</strong> 쓰는 것입니다.</p>
+
+  <div class="callout key">
+    <span class="label">핵심 정리</span>
+    <ul>
+      <li><code>:P rdfs:domain :D</code> → P를 쓴 트리플의 <strong>주어</strong>는 D. <code>:P rdfs:range :R</code> → <strong>목적어</strong>는 R.</li>
+      <li>subClassOf와 맞물려, domain·range 클래스의 <strong>상위 클래스</strong>도 결론 납니다.</li>
+      <li>속성은 어떤 클래스에도 "정의되어" 있지 않습니다. domain은 쓸 수 있는 곳을 정하는 것이 아니라, 쓰였을 때의 결론을 정합니다.</li>
+      <li>domain/range는 <strong>쓰임새로 분류하고 걸러내는</strong> 지식 발견 도구입니다.</li>
+    </ul>
+  </div>
+
+  <div class="check" data-check="p4-maiden"></div>
+  <div class="check" data-check="c4-depart"></div>
+  <div class="check" data-check="c4-oop"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="not-constraints" data-title="domain과 range는 제약이 아니다">
+  <div class="lesson-kicker">Lesson 5</div>
+  <h2>domain과 range는 제약이 아니다</h2>
+  <p class="lead">다른 데이터 모델링 경험이 있는 사람이 RDFS에서 가장 많이 걸려 넘어지는 지점입니다. "<code>:teaches</code>의 domain은 교수"라고 선언하면, 교수가 아닌 사람이 가르칠 때 오류가 날까요?</p>
+
+  <h3>검증기를 기대하지만, 추론기를 만난다</h3>
+  <p>XML Schema, 데이터베이스의 외래 키, 객체 지향의 타입 검사에 익숙하다면 domain/range 선언을 <strong>제약(constraint)</strong>으로 읽기 쉽습니다. "<code>:teaches</code>의 주어는 반드시 교수여야 한다. 아니면 오류." 하지만 RDFS는 정반대로 동작합니다. 선언과 맞지 않아 보이는 방식으로 속성이 쓰이면, <strong>오류를 내는 대신 그 쓰임새에 맞도록 타입을 추론</strong>합니다.</p>
+  <p>더 근본적인 이유도 있습니다. RDFS에는 어떤 대상이 어떤 클래스의 원소가 <em>아니라고</em> 말할 방법이 없습니다(OWL에는 있습니다). 그래서 RDFS에는 "잘못된" 추론이나 "모순"이라는 개념 자체가 없고, RDF 스키마는 어떤 입력도 <strong>무효라고 선언하지 않습니다.</strong> 이 점에서 RDFS는 XML Schema보다 오히려 데이터베이스 스키마에 가깝습니다. 어떤 조인이 가능한지는 말하지만, 조인된 데이터가 옳은지에 대해서는 아무 말도 하지 않습니다.</p>
+
+  <div class="demo" id="demo-validate">
+    <div class="demo-title">검증기로 읽을 때 vs RDFS가 실제로 하는 일</div>
+    <p class="demo-hint">스키마는 고정입니다: <code>:teaches rdfs:domain :Professor ; rdfs:range :Course</code>, <code>:Professor rdfs:subClassOf :Faculty</code>. 세 가지 데이터 상황을 차례로 골라, 왼쪽(domain/range를 제약으로 읽는 가상의 검증기)과 오른쪽(실제 RDFS 추론기)의 반응을 비교하세요. 데이터를 직접 고쳐 볼 수도 있습니다.</p>
+  </div>
+
+  <div class="callout pitfall">
+    <span class="label">흔한 오해: domain/range = 타입 검사</span>
+    <p>RDFS의 <code>domain</code>과 <code>range</code>는 <strong>제약이 아니라 추론 규칙</strong>입니다. "이 속성의 주어는 D여야 한다"가 아니라 "이 속성의 주어는 D <em>이다</em>"라고 결론 내립니다. 그래서 잘못 쓰인 데이터는 오류가 아니라 <strong>이상한 타입</strong>으로 드러납니다(개 렉스가 "강좌"가 되는 것처럼). 데이터가 기대한 모양인지 <em>검사</em>하고 싶다면 다른 도구가 필요합니다.</p>
+  </div>
+  <p>Module 1의 <strong>열린 세계 가정(Open World Assumption, OWA)</strong>을 떠올리면 이 동작이 자연스럽습니다. 검증기는 "교수라고 적혀 있지 않으니 교수가 아니다"라고 닫힌 세계에서 판단합니다. 열린 세계의 추론기는 "교수라고 적혀 있지 않을 뿐, 이 쓰임새로 보아 교수다"라고 판단합니다. 아직 말하지 않은 사실이 웹 어딘가에 있을 수 있기 때문입니다.</p>
+
+  <h3>domain이 둘이면: 합집합이 아니라 교집합</h3>
+  <p>선박 예에서 <code>ship:nextDeparture</code>의 domain을 두 번 선언했습니다. <code>ship:DepartingVessel</code>과 <code>ship:InServiceVessel</code>입니다. 다음 출항일이 있는 배의 domain은 둘 중 무엇일까요? 늘 그렇듯 추론으로 답합니다. domain 규칙은 각 선언에 따로 적용되므로, 다음 출항일이 있는 배는 <strong>두 클래스 모두</strong>의 원소가 됩니다. 사실상 두 클래스의 <strong>교집합</strong>입니다.</p>
+  <p>객체 지향의 직관은 반대입니다. "이 필드를 이 클래스에서 쓸 수 있다"는 선언이 둘이면 "둘 중 어느 클래스에서든 쓸 수 있다", 즉 합집합으로 읽습니다. 그래서 여러 domain의 교집합 동작은 많은 사람에게 놀랍게 느껴집니다. 하지만 "여러 domain일 때는 어떻게 하자"는 별도의 결정이 아니라, domain 규칙의 단순한 논리적 결과일 뿐입니다.</p>
+
+  <h3>병합의 함정: 퀸 엘리자베스 2호는 사람인가</h3>
+  <p>이 성질은 서로 다른 모델을 병합할 때 위험해집니다. 영업 사원의 출장 일정을 관리하는 다른 모델이 있다고 합시다.</p>
+  <pre><code>sales:SalesPerson   rdfs:subClassOf foaf:Person .
+sales:nextDeparture rdfs:domain     sales:SalesPerson .</code></pre>
+  <p>배의 다음 출항일과 영업 사원의 다음 출장일. 둘 다 날짜이고 "다음에 떠나는 날"이라는 뜻이니, 서로 <code>rdfs:subPropertyOf</code>로 묶어 같은 속성으로 만들고 싶어집니다. 하지만 추론을 따라가 보면 결론이 점점 이상해집니다. 영업 사원 요하네스가 출항하는 배(<code>ship:DepartingVessel</code>)가 되고, 퀸 엘리자베스 2호(QEII)는 영업 사원이 되며, 결국 <code>foaf:Person</code>, 곧 <em>사람</em>이 됩니다. 이름의 주인인 여왕 자신도 <code>foaf:Person</code>일 수 있으니, 여왕과 배가 뒤섞일 위험까지 생깁니다.</p>
+
+  <div class="demo" id="demo-nextdep">
+    <div class="demo-title">두 nextDeparture 병합하기</div>
+    <p class="demo-hint">세 가지 연결 방식을 차례로 골라 보세요. "서로 subPropertyOf"일 때 QEII와 요하네스에게 어떤 타입이 생기는지, "공통 상위 속성"일 때는 어떻게 다른지 비교하세요. 표에서 <code>ship:QEII a foaf:Person</code>의 "왜?"를 끝까지 펼쳐 보세요.</p>
+  </div>
+
+  <p>이 결과를 <code>rdfs:domain</code>의 정의 탓으로 돌리기는 쉽지만, 진짜 문제는 <strong>모델링 오류</strong>입니다. 각 모델은 domain 선언으로 이미 아주 강한 말을 했습니다. "<code>sales:nextDeparture</code>로 기술된 것은 무엇이든 영업 사원이다." 이렇게 구체적으로 정의된 두 속성을 같다고 하면 큰 파장이 생기는 것이 당연합니다. 중요한 차이가 있는 것들을 합치지 말아야 합니다.</p>
+  <p>그래도 병합하고 싶은 이유가 있다면, 동등함보다 약한 연결을 쓰면 됩니다. 예를 들어 배와 영업 사원의 출발일을 한 달력에 보여 주는 것이 목적이라면, 두 속성을 <strong>domain이 없는 제3의 속성</strong> <code>cal:nextDeparture</code>의 하위 속성으로 두면 됩니다. 달력은 두 날짜를 모두 보여 주지만, QEII를 영업 사원으로, 요하네스를 배로 보는 추론은 생기지 않습니다. 모델 사이의 연결이 무슨 뜻인지 알고 싶을 때는 <strong>추론을 따라가 보면</strong> 됩니다.</p>
+
+  <div class="callout ahead">
+    <span class="label">Module 5에서</span>
+    <p>데이터가 기대한 모양인지 <em>검사</em>하는 일은 W3C의 <strong>SHACL</strong>이 맡습니다. SHACL은 닫힌 세계에서 "<code>:teaches</code>의 주어는 <code>:Professor</code> 타입이어야 한다"를 위반 보고로 바꿔 줍니다. 또 OWL은 "교수와 개는 서로 겹치지 않는다(<code>owl:disjointWith</code>)" 같은 말을 할 수 있어서, 개 렉스가 강좌가 되는 것 같은 결론이 <strong>모순</strong>으로 드러나게 합니다. 추론(OWL)과 검증(SHACL)을 언제 쓰는지가 Module 5의 중심 주제입니다.</p>
+  </div>
+
+  <div class="callout key">
+    <span class="label">핵심 정리</span>
+    <ul>
+      <li>domain/range는 <strong>제약이 아니라 추론 규칙</strong>. RDFS는 어떤 데이터도 무효라고 하지 않고, 쓰임새에 맞게 타입을 결론 냅니다.</li>
+      <li>RDFS에는 "원소가 아니다"를 말할 수단이 없어서 모순도 없습니다. 잘못된 데이터는 <strong>이상한 타입</strong>으로 드러납니다.</li>
+      <li>domain(range)이 여럿이면 <strong>교집합</strong>.</li>
+      <li>domain/range가 있는 속성끼리 <code>subPropertyOf</code>로 묶으면 타입이 서로 번집니다. 목적이 달력 같은 공동 표시라면 domain이 없는 <strong>공통 상위 속성</strong>을 쓰세요.</li>
+    </ul>
+  </div>
+
+  <div class="check" data-check="c5-error"></div>
+  <div class="check" data-check="p5-teach"></div>
+  <div class="check" data-check="c5-multi"></div>
+  <div class="check" data-check="c5-merge"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="reconcile" data-title="RDFS 패턴과 용어 조정">
+  <div class="lesson-kicker">Lesson 6</div>
+  <h2>RDFS 패턴: 교집합·합집합과 용어 조정</h2>
+  <p class="lead">RDFS의 규칙은 몇 개 안 되지만, 조합하면 데이터 통합의 여러 문제를 풉니다. 전역 찾아 바꾸기(find-and-replace)를 하고 싶어질 때마다 <code>subClassOf</code>나 <code>subPropertyOf</code>를 먼저 떠올려 보세요.</p>
+
+  <h3>교집합과 합집합은 한 방향으로만</h3>
+  <p>"RDFS로 집합의 교집합을 표현할 수 있나요?" 정직한 답은 "아니요"입니다. RDFS에는 교집합이나 합집합을 직접 나타내는 구문이 없습니다. 하지만 원하는 것이 교집합 그 자체가 아니라 교집합에서 나오는 <em>특정한 추론</em>이라면, RDFS 패턴으로 얻을 수 있는 경우가 많습니다.</p>
+  <table>
+    <tr><th>원하는 것</th><th>RDFS 패턴</th><th>되는 추론</th><th>안 되는 추론</th></tr>
+    <tr><td>C ⊆ A ∩ B</td><td><code>:C rdfs:subClassOf :A , :B .</code></td><td>C의 원소 → A이고 B</td><td>A이고 B → C</td></tr>
+    <tr><td>C ⊇ A ∪ B</td><td><code>:A rdfs:subClassOf :C . :B rdfs:subClassOf :C .</code></td><td>A나 B의 원소 → C</td><td>C → A나 B</td></tr>
+  </table>
+  <p>병원 예를 봅시다. 외과의(<code>:Surgeon</code>)는 병원 직원이면서 의사입니다. <code>:Surgeon rdfs:subClassOf :Staff , :Physician</code>이라고 하면, 킬데어가 외과의일 때 직원이자 의사라는 결론이 나옵니다. 반대로 킬데어가 직원이자 의사라고만 알려 주면 아무 추론도 일어나지 않습니다. 그게 맞습니다. 킬데어가 정신과 의사라면 직원이자 의사이지만 외과의는 아니니까요. (반대 방향까지 결론 내게 하는 방법은 OWL이 제공합니다. Module 5에서 다룹니다.)</p>
+  <p>속성에도 똑같이 적용됩니다. 환자를 병실에 입원시키면(<code>:lodgedIn</code>) 그 병실 비용이 청구되고(<code>:billedFor</code>) 그 병실 근무표에 오릅니다(<code>:assignedTo</code>). <code>:lodgedIn</code>을 두 속성의 하위 속성으로 두면 됩니다(속성의 교집합). 두 도서관이 대출을 각각 <code>lib1:borrows</code>, <code>lib2:checkedOut</code>으로 적었다면, 둘을 공통 상위 속성 <code>:hasPossession</code> 아래에 두어 하나로 모을 수 있습니다(속성의 합집합). 두 속성의 뜻이 정말 같다고 확신한다면 서로를 하위 속성으로 두어 동등하게 만들 수도 있습니다.</p>
+
+  <h3>속성 옮기기: 찾아 바꾸기 대신 트리플 한 줄</h3>
+  <p>표준 어휘가 나오기 전에 만든 데이터를 표준에 맞춰야 할 때가 많습니다. 예를 들어 도서 정보의 표준 어휘인 더블린 코어(Dublin Core)는 저작물을 만든 사람이나 조직을 <code>dc:creator</code>로 나타냅니다. 오래된 서지 시스템이 저자를 <code>:author</code>로 적어 왔다면, 모든 데이터에서 <code>:author</code>를 <code>dc:creator</code>로 바꾸는 비싸고 실수하기 쉬운 작업 대신 트리플 한 줄이면 됩니다.</p>
+  <pre><code>:author rdfs:subPropertyOf dc:creator .</code></pre>
+  <p>이것이 <strong>속성 옮기기(property transfer)</strong> 패턴입니다. 트리플 하나짜리 패턴이지만 너무 자주 쓰여서 이름을 붙일 만합니다. <code>:author</code>를 쓰는 옛 응용은 고치지 않고 그대로 돌아가고, 더블린 코어를 아는 새 응용은 추론된 <code>dc:creator</code>를 씁니다.</p>
+
+  <h3>용어 조정(term reconciliation)</h3>
+  <p>용어 관리에서 가장 흔한 과제는 서로 다른 주체가 쓰는 용어를 한 응용에서 함께 쓰도록 맞추는 일, 곧 <strong>용어 조정</strong>입니다. 한쪽은 "분석가(analyst)", 다른 쪽은 "연구자(researcher)"라는 말을 씁니다. 두 말의 관계에 따라 쓰는 패턴이 다릅니다.</p>
+  <table>
+    <tr><th>관계</th><th>패턴</th><th>뜻</th></tr>
+    <tr><td>한쪽이 다른 쪽에 포함됨 (모든 연구자는 분석가)</td><td><code>:Researcher rdfs:subClassOf :Analyst .</code></td><td>연구자 → 분석가</td></tr>
+    <tr><td>상당히 겹치지만 어느 쪽도 포함되지 않음</td><td><code>:Analyst rdfs:subClassOf :Investigator .<br>:Researcher rdfs:subClassOf :Investigator .</code></td><td>두 출처 어디에도 없던 통합용 상위 용어 <code>:Investigator</code>(조사자)를 만들어 둘 다 담음. 둘 사이의 직접 관계는 약속하지 않음</td></tr>
+    <tr><td>완전히 같은 것의 두 이름</td><td><code>:Analyst rdfs:subClassOf :Researcher .<br>:Researcher rdfs:subClassOf :Analyst .</code></td><td>서로의 하위 클래스 = 동등. 한쪽 원소는 모두 다른 쪽 원소</td></tr>
+  </table>
+  <p>서로를 하위 클래스로 두는 것은 객체 지향 관점에서는 역설처럼 보이지만, RDFS의 추론으로는 결론이 분명합니다. 사실 subClassOf가 원을 이루면 그 원 위의 클래스들은 모두 동등합니다.</p>
+
+  <div class="demo" id="demo-reconcile">
+    <div class="demo-title">분석가와 연구자 조정하기</div>
+    <p class="demo-hint">관계를 바꿔 가며 같은 질의("누가 어느 클래스에 속하나")의 결과를 비교하세요. 어떤 관계를 고르느냐가 곧 어떤 추론을 원하느냐입니다.</p>
+  </div>
+
+  <h3>개체 수준의 통합과 사람이 읽는 이름</h3>
+  <p>여러 출처가 하나의 질문에 기여하는 경우에도 합집합 패턴을 씁니다. 작전 계획에서 "공격 금지 대상"은 시설 목록의 민간 시설(학교, 병원…)이거나 공역 목록의 비행 금지 구역입니다. <code>fc:CivilianFacility rdfs:subClassOf cc:OffLimitsTarget</code>과 <code>space:NoFlyZone rdfs:subClassOf cc:OffLimitsTarget</code> 두 줄이면, 두 출처의 금지 대상과 앞으로 발견될 금지 대상이 모두 한 클래스에 모입니다.</p>
+  <p>URI는 전역 식별자로는 훌륭하지만 사람이 읽기에는 불편합니다. RDFS는 사람이 읽을 이름을 위해 <strong><code>rdfs:label</code></strong>을 둡니다. 화면 표시 도구는 어떤 자원이든 <code>rdfs:label</code>을 찾아 보여 주면 됩니다. 데이터를 가져올 때 사람 이름은 <code>:personName</code>, 영화 제목은 <code>:movieTitle</code>로 들어왔다면, 표시 도구를 고칠 필요 없이 둘을 <code>rdfs:label</code>의 하위 속성으로 선언하면 됩니다(속성 합집합과 속성 옮기기의 조합).</p>
+  <p><code>rdfs:label</code>처럼 <strong>추론 의미가 없는</strong> RDFS 속성이 몇 가지 더 있습니다. 어떤 추론도 나오지 않지만, 표시 도구나 사람 독자와의 약속으로 쓰입니다.</p>
+  <table>
+    <tr><th>속성</th><th>쓰임</th></tr>
+    <tr><td><code>rdfs:label</code></td><td>자원의 사람이 읽는 이름</td></tr>
+    <tr><td><code>rdfs:comment</code></td><td>모델을 읽는 사람을 위한 자연어 설명(프로그램의 주석에 해당)</td></tr>
+    <tr><td><code>rdfs:seeAlso</code></td><td>자원을 더 설명하는 보충 정보의 웹 위치(위키백과 문서, 관련 RDF 파일 등)</td></tr>
+    <tr><td><code>rdfs:isDefinedBy</code></td><td>자원을 정의하는 1차 출처의 위치. 표준에서 <code>rdfs:seeAlso</code>의 하위 속성</td></tr>
+  </table>
+
+  <div class="callout key">
+    <span class="label">핵심 정리</span>
+    <ul>
+      <li>RDFS는 교집합·합집합을 <strong>한 방향</strong>으로만 흉내 냅니다: 공통 하위 클래스(⊆ 교집합), 공통 상위 클래스(⊇ 합집합). 속성도 같습니다.</li>
+      <li><strong>속성 옮기기</strong>: <code>:p rdfs:subPropertyOf :q</code> 한 줄이 찾아 바꾸기를 대신합니다.</li>
+      <li><strong>용어 조정</strong>: 포함이면 subClassOf, 겹침이면 통합용 상위 클래스, 같음이면 서로 subClassOf.</li>
+      <li><code>rdfs:label</code>, <code>comment</code>, <code>seeAlso</code>, <code>isDefinedBy</code>는 추론 의미가 없는 문서화용 속성입니다.</li>
+    </ul>
+  </div>
+
+  <div class="check" data-check="c6-surgeon"></div>
+  <div class="check" data-check="c6-pattern"></div>
+  <div class="check" data-check="t6-label"></div>
+  <div class="check" data-check="t6-library"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="inverse" data-title="RDFS-Plus ①: 역관계와 대칭">
+  <div class="lesson-kicker">Lesson 7</div>
+  <h2>RDFS-Plus ①: 역관계와 대칭</h2>
+  <p class="lead">RDFS는 클래스와 속성의 계층만 말할 수 있습니다. "부모의 반대는 자녀", "결혼은 양방향" 같은 지식은 OWL의 어휘가 필요합니다. 그 첫걸음으로 OWL의 일부만 골라 쓰는 <strong>RDFS-Plus</strong>를 배웁니다.</p>
+
+  <h3>RDFS-Plus란</h3>
+  <p><strong>RDFS-Plus</strong>는 RDFS에 OWL(Web Ontology Language)의 구문 몇 가지를 더한 집합입니다. W3C 표준의 이름이 아니라, 이 코스의 교재가 세 가지 이유로 고른 부분 집합입니다. (1) RDFS에서 큰 개념적 도약 없이 배울 수 있고, (2) 실제 데이터 통합 프로젝트에서 유용성이 크며, (3) 여러 종류의 추론 기술로 쉽게 구현할 수 있습니다. 비슷한 생각에서 W3C도 규칙으로 구현하기 쉬운 OWL의 부분 집합을 <strong>OWL 2 RL</strong>이라는 프로필로 정해 두었습니다(Module 5). RDFS-Plus도 전부 RDF 트리플로 쓰고, 새 자원은 모두 <code>owl:</code> 네임스페이스에 있으며, 뜻은 역시 추론 규칙으로 정합니다.</p>
+  <table>
+    <tr><th>분류</th><th>어휘</th><th>레슨</th></tr>
+    <tr><td>RDFS</td><td><code>rdfs:subClassOf</code>, <code>subPropertyOf</code>, <code>domain</code>, <code>range</code></td><td>3–6</td></tr>
+    <tr><td>속성의 성질</td><td><code>owl:inverseOf</code>, <code>owl:SymmetricProperty</code></td><td>7</td></tr>
+    <tr><td></td><td><code>owl:TransitiveProperty</code></td><td>8</td></tr>
+    <tr><td>같음</td><td><code>owl:equivalentClass</code>, <code>owl:equivalentProperty</code>, <code>owl:sameAs</code></td><td>9</td></tr>
+    <tr><td>같음 계산하기</td><td><code>owl:FunctionalProperty</code>, <code>owl:InverseFunctionalProperty</code></td><td>10</td></tr>
+  </table>
+
+  <h3><code>owl:inverseOf</code>: 방향 뒤집기</h3>
+  <p>관계 <code>hasParent</code>가 모델에 등장할 만큼 흥미롭다면, <code>hasChild</code>도 흥미로울 가능성이 큽니다. 사람은 이름만 보고 두 관계를 짐작하지만 컴퓨터는 못 합니다. 수학에서 함수 f의 역함수 f<sup>−1</sup>은 f(x) = y이면 f<sup>−1</sup>(y) = x인 함수입니다. OWL에서 어떤 속성의 역은 그 방향을 뒤집은 속성입니다.</p>
+  <pre><code>CONSTRUCT { ?y ?q ?x }
+WHERE     { ?p owl:inverseOf ?q .
+            ?x ?p ?y . }</code></pre>
+  <p><code>lit:wrote owl:inverseOf lit:writtenBy</code>라고 하면 <code>lit:Shakespeare lit:wrote lit:Macbeth</code>에서 <code>lit:Macbeth lit:writtenBy lit:Shakespeare</code>가 나옵니다. 역관계는 양쪽으로 동작합니다. <code>writtenBy</code>로 적힌 트리플에서도 <code>wrote</code> 트리플이 나옵니다. 교재는 이것을 "<code>owl:inverseOf</code>는 자기 자신의 역이다"라는 트리플로 모델링하는데, 이 추론기는 규칙 안에서 두 방향을 모두 처리합니다.</p>
+  <p>그런데 질의를 거꾸로 쓰면(<code>?play lit:setIn geo:Scotland</code>) 같은 답을 얻는데 굳이 역관계가 필요할까요? 역관계의 진가는 <strong>다른 구문과 맞물릴 때</strong> 나옵니다.</p>
+  <p>Module 3에서 가족 관계를 <code>:hasParent</code> 하나로 정리하는 CONSTRUCT 질의를 썼습니다. <code>:hasMother</code>처럼 방향이 같은 것은 <code>:hasMother rdfs:subPropertyOf :hasParent</code> 한 줄이면 됩니다. 하지만 <code>:hasSon</code>은 부모가 주어여서 방향이 반대입니다. subPropertyOf만으로는 안 되지만, 역관계를 하나 만들어 끼우면 됩니다.</p>
+  <pre><code>:isSonOf owl:inverseOf        :hasSon .
+:isSonOf rdfs:subPropertyOf   :hasParent .</code></pre>
+  <p>질의 여러 개로 흩어져 있던 변환 지식이 <strong>모델 하나</strong>에 모여, 도표로 그려 볼 수도 있게 됩니다. 속성 계층을 만들고 그에 대응하는 역관계 계층을 함께 두는 것은 RDFS-Plus의 흔한 패턴입니다.</p>
+
+  <h3>통합되기 싫어하는 데이터 통합하기</h3>
+  <p>Lesson 6에서 두 도서관의 <code>borrows</code>와 <code>checkedOut</code>을 <code>:hasPossession</code> 아래로 모았습니다. 둘 다 이용자가 주어, 책이 목적어라 운이 좋았습니다. 이번에는 둘째 출처가 <em>책</em>마다 "누구에게 대출되었나(<code>:signedTo</code>)"를 적는 색인이라고 합시다. 방향이 반대입니다. 해법은 방향을 맞춘 역관계 <code>:signedOut</code>을 만들고, 그것을 합집합 패턴에 넣는 것입니다.</p>
+  <pre><code>:signedTo  owl:inverseOf      :signedOut .
+:signedOut rdfs:subPropertyOf :hasPossession .
+:borrows   rdfs:subPropertyOf :hasPossession .</code></pre>
+  <p>다른 방법도 똑같이 동작합니다. <code>:signedTo rdfs:subPropertyOf :possessedBy</code>로 두고 <code>:possessedBy owl:inverseOf :hasPossession</code>이라고 하는 것입니다. 원하는 추론만 생각하면 어느 쪽이든 좋습니다. 하지만 모델링은 추론뿐 아니라 <strong>재사용</strong>을 위한 것이기도 합니다. 나중에 누군가는 <code>possessedBy</code>로 질의하고 싶을 수 있으므로, 모든 속성에 계층과 무관하게 역관계를 체계적으로 두는 것도 좋은 선택입니다.</p>
+
+  <div class="demo" id="demo-library">
+    <div class="demo-title">방향이 다른 두 도서관 데이터</div>
+    <p class="demo-hint">먼저 <b>RDFS</b>로 질의해 보세요. RDFS 추론기에게 <code>owl:inverseOf</code>는 특별한 뜻이 없는 그냥 트리플이라, <code>:signedTo</code> 쪽 대출이 빠집니다. <b>RDFS-Plus</b>로 바꾸면 무엇이 더해지는지 보세요.</p>
+  </div>
+
+  <h3>언어로 언어를 넓히기</h3>
+  <p>"<code>rdfs:subClassOf</code> 말고, 상위 클래스를 주어로 쓰는 <code>superClassOf</code>가 있으면 좋겠는데 왜 없지?" 이런 바람은 대개 이미 있는 구문의 조합으로 이룰 수 있습니다. 내 네임스페이스에 속성을 하나 만들고 역관계를 선언하면 됩니다.</p>
+  <pre><code>myowl:superClassOf owl:inverseOf rdfs:subClassOf .
+:Food myowl:superClassOf :BakedGood , :Confectionary .</code></pre>
+  <p>그러면 <code>:BakedGood rdfs:subClassOf :Food</code>가 추론되고, 이어서 타입 전파까지 일어납니다. 표준 어휘에 대해 말하는 것이 이상해 보일 수 있지만, <strong>AAA</strong>는 표준 자원에 대해서도 말할 수 있게 해 줍니다. 다만 <code>rdfs:superClassOf</code>처럼 남의(표준의) 네임스페이스에 이름을 만드는 것은 권하지 않습니다. 그 관계가 표준의 일부라고 읽는 사람을 오해하게 만들기 때문입니다. 모델은 사람끼리의 소통 수단이기도 하니까요.</p>
+
+  <h3><code>owl:SymmetricProperty</code>: 대칭 속성</h3>
+  <p>앤 해서웨이가 셰익스피어와 결혼했다(<code>bio:AnneHathaway bio:married lit:Shakespeare</code>)는 트리플 하나만 있으면, "셰익스피어는 누구와 결혼했나?"라는 질의에 답이 없습니다. 결혼은 양방향이라는 지식을 모델에 담아야 합니다. <code>bio:married owl:inverseOf bio:married</code>, 곧 자기 자신이 역인 속성으로 만들면 됩니다. 이런 경우가 워낙 흔해서 OWL은 이름을 붙여 두었습니다.</p>
+  <pre><code>bio:married rdf:type owl:SymmetricProperty .
+
+# 규칙
+CONSTRUCT { ?y ?p ?x } WHERE { ?p a owl:SymmetricProperty . ?x ?p ?y . }</code></pre>
+  <p><code>owl:inverseOf</code>가 두 속성을 잇는 <em>속성</em>인 것과 달리, <code>owl:SymmetricProperty</code>는 속성 하나의 성질이어서 <strong>클래스</strong>로 표현합니다. 속성이 이 클래스의 원소라고(<code>rdf:type</code>) 말하는 것입니다.</p>
+
+  <div class="callout key">
+    <span class="label">핵심 정리</span>
+    <ul>
+      <li><strong>RDFS-Plus</strong> = RDFS + OWL의 일부(역·대칭·전이·같음·함수형). 교재가 정한 부분 집합이며, 뜻은 모두 추론 규칙.</li>
+      <li><code>owl:inverseOf</code>: 주어와 목적어를 바꾼 트리플. <code>subPropertyOf</code>와 맞물려 방향이 다른 데이터를 한 속성으로 모읍니다.</li>
+      <li><code>owl:SymmetricProperty</code>: 자기 자신이 역인 속성. 성질이므로 클래스로 표현합니다.</li>
+      <li>AAA 덕분에 표준 어휘에 대해서도 말할 수 있습니다. 단, 새 이름은 내 네임스페이스에.</li>
+    </ul>
+  </div>
+
+  <div class="check" data-check="c7-why"></div>
+  <div class="check" data-check="t7-family"></div>
+  <div class="check" data-check="c7-sym"></div>
+  <div class="check" data-check="c7-superclass"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="transitive" data-title="RDFS-Plus ②: 전이 속성">
+  <div class="lesson-kicker">Lesson 8</div>
+  <h2>RDFS-Plus ②: 전이 속성</h2>
+  <p class="lead">조상의 조상은 조상이고, 오사카가 일본에 있고 일본이 아시아에 있으면 오사카는 아시아에 있습니다. 이런 연쇄를 모델에 담는 것이 <code>owl:TransitiveProperty</code>입니다. 그리고 <code>subPropertyOf</code>와 섞으면 연쇄를 어디까지 이어 갈지를 섬세하게 고를 수 있습니다.</p>
+
+  <h3>규칙</h3>
+  <p>수학에서 관계 R이 <strong>전이적(transitive)</strong>이라는 것은 R(a, b)와 R(b, c)이면 R(a, c)라는 뜻입니다. OWL에서는 대칭 속성처럼 클래스의 원소로 선언합니다.</p>
+  <pre><code>:hasAncestor rdf:type owl:TransitiveProperty .
+
+# 규칙
+CONSTRUCT { ?x ?p ?z }
+WHERE     { ?p a owl:TransitiveProperty .
+            ?x ?p ?y .
+            ?y ?p ?z . }</code></pre>
+  <p>세 단계, 네 단계짜리 규칙은 필요 없습니다. 이 규칙을 반복 적용하면 아무리 긴 연쇄도 결국 이어집니다(추론기가 라운드를 반복하는 이유입니다).</p>
+
+  <h3>부모와 조상</h3>
+  <p>족보 모델에는 부모와 조상이 모두 필요하고, 둘이 맞물려야 합니다. 그런데 부모는 전이적이지 않습니다(부모의 부모는 부모가 아닙니다). 조상은 전이적입니다. 해법은 <strong>전이적이지 않은 속성을 전이적인 상위 속성 아래에 두는</strong> 패턴입니다.</p>
+  <pre><code>:hasParent   rdfs:subPropertyOf :hasAncestor .
+:hasAncestor rdf:type           owl:TransitiveProperty .</code></pre>
+  <p>알렉시아의 부모가 빌럼알렉산더, 그의 부모가 베아트릭스, 그의 부모가 빌헬미나라면 알렉시아의 조상으로 세 사람이 모두 나옵니다. 조상 정보는 <code>hasParent</code>로 왔든 <code>hasAncestor</code>로 왔든 통합되고, <code>hasParent</code>는 주장된 그대로 남습니다.</p>
+
+  <h3>논쟁이 있을 때는 두 버전을 모두</h3>
+  <p>"~의 일부(part of)"는 전이적일까요? 피스톤은 엔진의 일부이고 엔진은 자동차의 일부이니, 피스톤은 자동차의 일부라고 해도 됩니다. 그런데 믹 재거의 엄지는 믹 재거의 일부이고 믹 재거는 롤링 스톤스의 일부이지만, 믹 재거의 엄지가 롤링 스톤스의 일부라고 하면 어색합니다. 모델이 어떻게 쓰일지 미리 알 수 없으니, 논쟁의 여지가 있으면 <strong>두 관점을 모두 지원</strong>하는 것이 좋습니다. 같은 패턴으로 하면 됩니다.</p>
+  <pre><code>dm:partOf rdfs:subPropertyOf gm:partOf .    # dm: 직접적인 부분 (전이 아님)
+gm:partOf rdf:type owl:TransitiveProperty .  # gm: 몇 단계든 부분</code></pre>
+
+  <h3>의존 관계의 그물: 아이스크림 만들기</h3>
+  <p>같은 패턴은 전혀 다른 곳, 작업 흐름(workflow)의 의존 관계에도 쓰입니다. 바닐라 아이스크림 조리법의 단계를 <code>:enables</code>(이 단계가 다음 단계를 가능하게 한다)로 잇고, 역관계 <code>:dependsOn</code>을 둡니다.</p>
+  <pre><code>:dependsOn owl:inverseOf :enables .
+:SliceBean :enables :HeatCream .     :SeparateEggs :enables :AddSugar .
+:AddSugar  :enables :BeatEggs .      :BeatEggs     :enables :GraduallyMix .
+:HeatCream :enables :GraduallyMix .  :GraduallyMix :enables :CookCustard .
+:CookCustard :enables :Chill .       :Chill :enables :AddMilk .   :AddMilk :enables :TurnInFreezer .</code></pre>
+  <p>어떤 단계가 의존하는 <em>모든</em> 단계를 알고 싶다면 각 방향에 부모–조상 패턴을 씁니다(<code>:dependsOn</code> ⊂ 전이적 <code>:hasPrerequisite</code>, <code>:enables</code> ⊂ 전이적 <code>:prerequisiteFor</code>). 그러면 "천천히 섞기(GraduallyMix)"의 선행 단계 다섯 개가 나옵니다.</p>
+  <p>같은 조리법의 단계를 모두 엮고 싶다면 두 가지 방법이 있고, 결과가 미묘하게 다릅니다.</p>
+  <table>
+    <tr><th></th><th><code>:inSameRecipe</code></th><th><code>:otherStep</code></th></tr>
+    <tr><td>구조</td><td><code>dependsOn</code>, <code>enables</code> ⊂ <code>neighborStep</code> ⊂ <strong>전이적</strong> <code>inSameRecipe</code></td><td>전이적 <code>hasPrerequisite</code>, <code>prerequisiteFor</code> ⊂ <strong>전이적이지 않은</strong> <code>otherStep</code></td></tr>
+    <tr><td>자기 자신</td><td>포함 (앞으로 갔다 되돌아오는 연쇄 때문)</td><td>포함하지 않음</td></tr>
+    <tr><td>"모퉁이 돌기"</td><td>된다: 달걀 젓기와 크림 데우기가 같은 조리법</td><td>안 된다: 달걀 젓기와 크림 데우기는 서로의 선후 관계가 아님</td></tr>
+  </table>
+  <p><code>inSameRecipe</code>는 위·아래 방향을 한데 섞은 뒤 전이를 적용하므로, 한 단계에서 위로 갔다 아래로 내려오는 연쇄가 생깁니다. 그래서 자기 자신과 "옆 가지"의 단계까지 이어집니다. <code>otherStep</code>은 위쪽 연쇄와 아래쪽 연쇄를 <em>따로</em> 계산한 뒤 합치기만 하므로 그런 연쇄가 생기지 않습니다.</p>
+
+  <div class="demo" id="demo-recipe">
+    <div class="demo-title">조리법 단계의 의존 관계</div>
+    <p class="demo-hint">"그래프에 보일 추론" 단추로 한 속성의 추론된 관계만 골라 보세요. <code>:GraduallyMix</code>에 대한 예시 질의를 실행해 각 속성이 몇 단계를 돌려주는지, 자기 자신이 들어가는지 비교하세요.</p>
+  </div>
+
+  <div class="callout ahead">
+    <span class="label">이 모듈의 마지막 레슨에서</span>
+    <p>"전이적이지 않은 속성을 전이적인 상위 속성 아래에" 두는 패턴은 SKOS의 <code>skos:broader</code>(바로 위 개념)와 <code>skos:broaderTransitive</code>(몇 단계든 위 개념)에 그대로 쓰입니다.</p>
+  </div>
+
+  <div class="callout key">
+    <span class="label">핵심 정리</span>
+    <ul>
+      <li><code>owl:TransitiveProperty</code>: R(a,b), R(b,c) → R(a,c). 반복 적용으로 긴 연쇄도 이어집니다.</li>
+      <li><strong>전이적이지 않은 속성 ⊂ 전이적인 상위 속성</strong> 패턴으로 직접 관계와 연쇄 관계를 함께 유지합니다(부모/조상, 직접 부분/모든 부분).</li>
+      <li>어디에 전이를 거느냐에 따라 결과가 다릅니다. 섞은 뒤 전이(<code>inSameRecipe</code>)와 전이한 뒤 섞기(<code>otherStep</code>).</li>
+    </ul>
+  </div>
+
+  <div class="check" data-check="c8-count"></div>
+  <div class="check" data-check="p8-ancestor"></div>
+  <div class="check" data-check="c8-self"></div>
+  <div class="check" data-check="t8-partof"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="sameas" data-title="RDFS-Plus ③: 같다고 말하기">
+  <div class="lesson-kicker">Lesson 9</div>
+  <h2>RDFS-Plus ③: 같다고 말하기</h2>
+  <p class="lead">URI는 출처를 넘어 통하는 전역 식별자이지만, 서로 다른 출처가 같은 대상에 같은 URI를 쓴다는 보장은 없습니다(비고유 이름 가정). 두 URI가 사실 같은 것을 가리킨다고 말할 수단이 필요합니다. 같음에도 여러 종류가 있습니다.</p>
+
+  <h3>같은 클래스: <code>owl:equivalentClass</code></h3>
+  <p>Lesson 6에서는 서로를 하위 클래스로 두어 두 클래스가 같은 원소를 갖게 했습니다. RDFS-Plus는 이를 더 직관적으로 쓰게 해 줍니다.</p>
+  <pre><code>:Analyst owl:equivalentClass :Researcher .</code></pre>
+  <p>뜻은 "두 클래스는 원소가 똑같다"입니다. 규칙을 두 개(A의 원소는 B, B의 원소는 A) 쓸 수도 있지만, 교재는 더 우아한 길을 보여 줍니다. 이미 아는 구문으로 새 구문을 <em>모델링</em>하는 것입니다.</p>
+  <pre><code>owl:equivalentClass rdf:type           owl:SymmetricProperty .
+owl:equivalentClass rdfs:subPropertyOf rdfs:subClassOf .</code></pre>
+  <p>subPropertyOf 규칙에 따라 <code>:Analyst owl:equivalentClass :Researcher</code>에서 <code>:Analyst rdfs:subClassOf :Researcher</code>가 나오고, 대칭이므로 <code>:Researcher owl:equivalentClass :Analyst</code>가 나오며, 거기서 다시 반대 방향 subClassOf가 나옵니다. 새 규칙 없이 언어의 부품끼리 어떻게 맞물리는지가 모델 자체로 드러납니다. (이 추론기는 같은 결과를 내는 규칙 하나로 구현했습니다.)</p>
+  <p>주의할 점: 두 클래스가 동등하다는 것은 <strong>원소가 같다</strong>는 뜻일 뿐입니다. 클래스의 다른 속성은 공유하지 않습니다. 예를 들어 각 클래스는 자기 <code>rdfs:label</code>을 그대로 가집니다. 두 응용의 클래스를 동등하게 묶어도 각 응용은 원래 이름으로 클래스를 표시하고, 원소만 바뀝니다.</p>
+
+  <h3>같은 속성: <code>owl:equivalentProperty</code></h3>
+  <p>속성도 마찬가지입니다. <code>:borrows owl:equivalentProperty :checkedOut</code>은 한쪽 속성으로 적힌 트리플에서 다른 쪽 속성의 트리플을 추론하게 합니다. 서로 subPropertyOf로 두는 것과 같은 효과이고, 교재는 <code>owl:equivalentProperty rdfs:subPropertyOf rdfs:subPropertyOf</code>와 대칭 선언으로 이를 모델링합니다. 클래스·속성의 동등은 RDFS로도 이미 표현할 수 있던 것을 읽기 쉽게 만든 것이어서, 표현력 자체를 늘리지는 않습니다.</p>
+
+  <h3>같은 개체: <code>owl:sameAs</code></h3>
+  <p>세상을 기술할 때 우리는 클래스와 속성뿐 아니라 그 원소, 곧 <strong>개체(individual)</strong>를 기술합니다. 문학사 데이터에는 <code>lit:Shakespeare</code>가 쓴 희곡들이 있고, 스트랫퍼드 교구 세례 기록(<code>spr:</code>)에는 수재나, 햄닛, 주디스의 아버지가 <code>spr:WilliamShakspere</code>로 적혀 있습니다. 연구 결과 둘이 같은 사람이라면, "햄닛의 아버지가 〈햄릿〉을 썼나?"의 답은 "예"여야 합니다.</p>
+  <pre><code>{ spr:Hamnet spr:hasFather ?d .
+  ?d lit:wrote lit:Hamlet . }</code></pre>
+  <p>미리 알았다면 처음부터 같은 URI를 썼겠지만, 이미 각 출처가 URI를 정해 버렸습니다. 데이터의 야생에서 흔한 일입니다. RDFS-Plus에서는 같음을 선언합니다.</p>
+  <pre><code>spr:WilliamShakspere owl:sameAs lit:Shakespeare .</code></pre>
+  <p>규칙은 직관적입니다. <strong>A sameAs B이면, A가 나오는 어떤 트리플에서든 A를 B로 바꾼 트리플을 추론</strong>합니다. 주어 자리, 술어 자리, 목적어 자리 각각에 대해 규칙이 하나씩 있고, <code>owl:sameAs</code>는 대칭 속성이므로 반대 방향 바꿔 쓰기도 일어납니다. 그러면 교구 기록의 아버지가 〈햄릿〉을 쓴 사람이 되어, 위 패턴의 <code>?d</code>에 두 URI가 모두 답으로 나옵니다.</p>
+
+  <div class="demo" id="demo-shakespeare">
+    <div class="demo-title">교구 기록과 문학사 잇기</div>
+    <p class="demo-hint">질의를 실행한 뒤 <code>owl:sameAs</code> 줄을 주석(<code>#</code>) 처리해 보세요. 추론된 트리플 표에서 바꿔 쓰기가 어느 자리(주어·목적어)에서 일어났는지도 보세요. 세례 기록의 <code>spr:Gulielmus</code>(라틴어로 적힌 윌리엄)도 셰익스피어 자신입니다. 마지막 줄의 <code>#</code>를 지우고 "셰익스피어의 아버지" 질의를 실행해 보세요.</p>
+  </div>
+
+  <h3>두 데이터베이스 잇기</h3>
+  <p>Module 3에서 표를 트리플로 옮기는 방법을 배웠습니다. 한 부서의 제품 표(<code>mfg:</code>)에는 제품의 생산지가, 다른 부서의 표(<code>p:</code>)에는 생산에 필요한 시설이 있습니다. 두 표에 같은 제품이 일부 겹치지만, 서로 다른 데이터베이스라 외래 키가 없습니다. 같은 제품끼리 <code>owl:sameAs</code>를 적어 주면(<code>p:Product1 owl:sameAs mfg:Product4</code> …), 한 질의로 "어느 도시의 생산에 어떤 시설이 필요한가"를 물을 수 있습니다. 하지만 이 <code>sameAs</code>를 사람이 하나하나 적어야 했습니다. 데이터가 자주 바뀌면 현실적이지 않습니다. 다음 레슨에서 이 문제를 풉니다.</p>
+
+  <div class="callout pitfall">
+    <span class="label"><code>owl:sameAs</code>는 아주 강한 말이다</span>
+    <p><code>owl:sameAs</code>는 "비슷하다", "관련 있다"가 아니라 "<strong>같은 하나의 것</strong>"이라는 뜻입니다. 한쪽에 대한 <em>모든</em> 진술이 다른 쪽에도 옮겨 갑니다. 퀸 엘리자베스 2세(사람)와 퀸 엘리자베스 2호(배)를 sameAs로 이으면 배에게 생일이, 여왕에게 톤수가 생깁니다. 잘못된 sameAs 하나가 그 대상과 연결된 모든 데이터로 번집니다. 같다고 확신할 근거가 있을 때만 쓰세요. 약한 연결이 필요하면 Lesson 11의 <code>skos:exactMatch</code>·<code>skos:closeMatch</code>나 공통 상위 속성 패턴을 생각해 보세요.</p>
+  </div>
+
+  <div class="callout key">
+    <span class="label">핵심 정리</span>
+    <ul>
+      <li><code>owl:equivalentClass</code> = 원소가 같음(양방향 subClassOf). <code>owl:equivalentProperty</code> = 관계가 같음(양방향 subPropertyOf). 라벨 같은 다른 정보는 공유하지 않습니다.</li>
+      <li><code>owl:sameAs</code> = 같은 개체. 대칭이고, 한쪽이 나오는 모든 트리플을 다른 쪽으로 바꿔 쓴 트리플이 추론됩니다.</li>
+      <li>비고유 이름 가정 아래에서 출처들을 잇는 핵심 수단이지만, 그만큼 잘못 쓰면 크게 번집니다.</li>
+      <li>새 구문의 뜻을 이미 아는 구문으로 <strong>모델링</strong>할 수 있습니다(<code>owl:equivalentClass rdfs:subPropertyOf rdfs:subClassOf</code>).</li>
+    </ul>
+  </div>
+
+  <div class="check" data-check="c9-label"></div>
+  <div class="check" data-check="p9-sameas"></div>
+  <div class="check" data-check="c9-strong"></div>
+  <div class="check" data-check="t9-equiv"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="functional" data-title="RDFS-Plus ④: 같음을 계산하기">
+  <div class="lesson-kicker">Lesson 10</div>
+  <h2>RDFS-Plus ④: 같음을 계산하기 — 함수형 속성</h2>
+  <p class="lead"><code>owl:sameAs</code>를 손으로 적는 대신, 데이터에서 <em>계산</em>할 수는 없을까요? "값이 하나뿐인 속성"과 "값이 주인을 정하는 속성"이 그 수단입니다.</p>
+
+  <h3>함수형 속성: <code>owl:FunctionalProperty</code></h3>
+  <p>수학의 함수는 입력마다 값이 하나입니다. x²은 함수이므로, x² = a이고 x² = b이면 a = b입니다. OWL의 <strong>함수형 속성</strong>도 대상마다 값이 하나뿐인 속성입니다. 생물학적 어머니(<code>hasMother</code>), 출생지, 생일이 그런 예입니다.</p>
+  <pre><code>CONSTRUCT { ?a owl:sameAs ?b }
+WHERE     { ?p rdf:type owl:FunctionalProperty .
+            ?x ?p ?a .
+            ?x ?p ?b . }</code></pre>
+  <p>교구 기록은 셰익스피어의 아버지를 <code>bio:JohannesShakspere</code>로, 묘비 기록은 <code>bio:JohnShakespeare</code>로 적었습니다. 가족 관계에 관한 배경 모델이 <code>fam:hasFather rdf:type owl:FunctionalProperty</code>라고 말해 준다면, 두 사람이 같다는 결론(<code>owl:sameAs</code>)이 나옵니다.</p>
+
+  <h3>역함수형 속성: <code>owl:InverseFunctionalProperty</code></h3>
+  <p>실제 데이터에서 같음을 알아내는 데 더 흔히 쓰이는 것은 이름이 어려운 이 구문입니다. 어떤 사람들은 RDFS-Plus에서 가장 중요한 구문으로 꼽습니다. 함수형 속성의 역관계가 역함수형 속성입니다. <code>hasSquare</code>가 함수형이면 그 역인 <code>hasSquareRoot</code>는 역함수형입니다.</p>
+  <pre><code>CONSTRUCT { ?a owl:sameAs ?b }
+WHERE     { ?p rdf:type owl:InverseFunctionalProperty .
+            ?a ?p ?x .
+            ?b ?p ?x . }</code></pre>
+  <p>값 하나를 두 대상이 공유할 수 없는 속성입니다. 관계형 데이터베이스의 <strong>키 필드</strong>와 비슷합니다. 주민등록번호, 사원 번호, 운전면허 번호, 제품 일련번호 같은 식별 번호가 대표적입니다. 보스턴 어린이 병원의 한 응용에서는 아직 사회 보장 번호가 없는 신생아를 식별할 속성이 필요했는데, 엄마가 확실히 기억하는 것이어야 했습니다. 붐비는 병원이라도 두 아기가 정확히 같은 분에 태어나는 일은 드물어서 <strong>출생 시각</strong>을 썼습니다. 모든 엄마는 아기가 태어난 시각을 기억합니다.</p>
+  <p>관계형 데이터베이스와 결정적으로 다른 점이 있습니다. 데이터베이스는 키가 중복되면 <strong>오류</strong>를 냅니다. RDFS-Plus는 두 대상이 역함수형 속성의 값을 공유하면 <strong>두 대상이 같다고 추론</strong>합니다. 비고유 이름 가정 때문에 URI가 다르다는 것만으로는 다른 대상이라고 할 수 없기 때문입니다. domain/range가 제약이 아니었던 것처럼, 함수형·역함수형 속성도 <em>제약이 아니라 같음을 결론 내는 규칙</em>입니다.</p>
+
+  <h3>두 제품 표를 자동으로 잇기</h3>
+  <p>지난 레슨의 두 제품 표는 둘 다 <strong>모델 번호</strong> 칸을 갖고 있습니다. 모델 번호가 같으면 같은 제품이므로 역함수형 속성입니다. 다만 표마다 속성이 따로 있으니(<code>mfg:Product_ModelNo</code>, <code>p:Product_ModelNo</code>) 둘이 같은 속성이라는 것도 말해야 합니다.</p>
+  <pre><code>mfg:Product_ModelNo rdf:type owl:InverseFunctionalProperty .
+p:Product_ModelNo   owl:equivalentProperty mfg:Product_ModelNo .</code></pre>
+  <p>두 줄을 쓰는 순서는 상관없습니다. 동등 속성으로 <code>p:</code> 제품에도 <code>mfg:Product_ModelNo</code>가 추론되고, 역함수형 규칙으로 모델 번호가 같은 제품끼리 <code>owl:sameAs</code>가 추론되며, sameAs 바꿔 쓰기로 생산지와 시설이 한 제품에 모입니다. 손으로 적던 sameAs 여섯 개가 데이터에서 계산됩니다.</p>
+
+  <div class="demo" id="demo-products">
+    <div class="demo-title">모델 번호로 두 제품 표 잇기</div>
+    <p class="demo-hint">"도시별 필요 시설" 질의를 실행해 보세요. 처음에는 결과가 없습니다. 맨 아래 주석 처리된 두 줄의 <code>#</code>를 하나씩 지우며 결과가 언제 나타나는지 보세요. 그래프에는 추론된 <code>owl:sameAs</code>만 점선으로 그립니다.</p>
+  </div>
+
+  <h3>둘 다인 속성, 한쪽만인 속성</h3>
+  <p>한 속성이 함수형이면서 역함수형일 수도 있습니다. 그러면 <strong>일대일</strong> 속성입니다. 학생 번호를 생각해 봅시다. 두 학생이 번호를 공유해서도, 한 학생이 번호를 둘 가져서도 안 됩니다. 두 성질을 모두 선언합니다.</p>
+  <table>
+    <tr><th>종류</th><th>예</th><th>이유</th></tr>
+    <tr><td>함수형만</td><td><code>hasMother</code></td><td>어머니는 한 사람이지만, 여러 사람이 같은 어머니를 가질 수 있음</td></tr>
+    <tr><td>역함수형만</td><td><code>hasDiary</code></td><td>한 사람이 일기장을 여러 권 가질 수 있지만, 일기장은 한 사람만 씀</td></tr>
+    <tr><td>둘 다</td><td><code>taxID</code></td><td>사람마다 납세자 번호 하나, 번호마다 사람 한 명</td></tr>
+  </table>
+
+  <div class="callout pitfall">
+    <span class="label">무엇을 식별자로 고를지가 모델링이다</span>
+    <p>전체 이름은 대개 역함수형이 아닙니다. 동명이인이 흔하기 때문입니다("그 존 스미스가 맞나?"). 이름을 역함수형으로 선언하면 서로 다른 존 스미스가 모두 한 사람이 되고, sameAs 바꿔 쓰기로 그들의 모든 정보가 뒤섞입니다. 또 함수형 속성에 서로 다른 <em>리터럴</em> 두 개(예: 생일 두 개)가 있으면 "두 값이 같다"고 결론 낼 수 없습니다. 두 날짜는 분명히 다른 값이니까요. OWL에서는 이것이 <strong>모순</strong>이고, Module 5에서 다룹니다. 이 추론기는 그런 경우를 "충돌"로 알려 줍니다. 실제 데이터 통합은 여러 속성과 불확실성(정말 같은 분, 같은 초에 두 아기가 태어난 날은?)을 함께 다루는 더 정교한 식별 방법이 필요하고, 일반적인 해법은 아직 연구 주제입니다.</p>
+  </div>
+
+  <h3>추론 의미가 없는 OWL 구분 몇 가지</h3>
+  <p>OWL은 추론에는 영향을 주지 않지만 편집 도구가 모델을 보여 줄 때 도움이 되는 구분도 둡니다. 목적어가 자원인 속성은 <code>owl:ObjectProperty</code>(예: <code>bio:married</code>, <code>spr:hasFather</code>), 데이터 값인 속성은 <code>owl:DatatypeProperty</code>(예: <code>ship:maidenVoyage</code>)로 선언합니다. 도구는 이를 보고 다른 대상으로 가는 링크를 보여 줄지, 날짜 입력 칸을 보여 줄지 정합니다. 또 OWL에는 <code>rdfs:Class</code>의 특별한 경우인 <code>owl:Class</code>가 있고, OWL 명세는 이를 RDFS로 <code>owl:Class rdfs:subClassOf rdfs:Class</code>라고 말합니다. 대부분의 도구는 OWL 모델의 클래스를 <code>owl:Class</code>로 선언하기를 요구합니다. 이 모듈의 예에서는 간결함을 위해 생략했습니다.</p>
+
+  <div class="callout key">
+    <span class="label">핵심 정리</span>
+    <ul>
+      <li><code>owl:FunctionalProperty</code>: 대상마다 값 하나 → 같은 주어의 두 값은 sameAs.</li>
+      <li><code>owl:InverseFunctionalProperty</code>: 값이 주인을 정함(키) → 같은 값을 가진 두 주어는 sameAs. 오류가 아니라 같음을 추론합니다.</li>
+      <li>역함수형 + <code>equivalentProperty</code> + sameAs 바꿔 쓰기로, 출처 사이의 연결을 데이터에서 <strong>계산</strong>합니다.</li>
+      <li>둘 다 = 일대일. 식별자를 잘못 고르면(이름 등) 서로 다른 대상이 합쳐집니다.</li>
+    </ul>
+  </div>
+
+  <div class="check" data-check="c10-kind"></div>
+  <div class="check" data-check="c10-noerror"></div>
+  <div class="check" data-check="t10-customers"></div>
+  <div class="check" data-check="c10-literal"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="skos" data-title="SKOS: RDFS-Plus로 만든 어휘 표준">
+  <div class="lesson-kicker">Lesson 11</div>
+  <h2>SKOS: RDFS-Plus로 만든 어휘 표준</h2>
+  <p class="lead">도서관 분류표, 시소러스, 택소노미 같은 통제 어휘(controlled vocabulary)를 웹에서 나누고 서로 잇는 W3C 표준이 <strong>SKOS</strong>입니다. SKOS는 지금까지 배운 RDFS-Plus 패턴으로 만들어져 있어서, 이 모듈의 좋은 복습이 됩니다.</p>
+
+  <h3>SKOS가 푸는 문제</h3>
+  <p><strong>SKOS</strong>(Simple Knowledge Organization System)는 통제 어휘, 시소러스, 택소노미, 포크소노미 같은 <strong>지식 조직 체계</strong>를 분산되고 연결 가능한 방식으로 표현하는 W3C 권고(2009)입니다. 시소러스 표준은 이미 여럿 있었지만, SKOS는 처음부터 시맨틱 웹을 바탕으로 설계되어 웹에서 서로 참조하고 재사용할 수 있다는 점이 다릅니다. 기존 시소러스를 대체하려는 것이 아니라, 기존 표준을 SKOS로 쉽게 옮겨 웹의 분산성을 더하려는 것입니다.</p>
+  <p>예로 유엔 식량농업기구(FAO)의 농업 시소러스 <strong>AGROVOC</strong>를 봅시다. 여러 언어로 관리되고 어느 언어도 우선하지 않으므로, 개념의 URI에는 이름 대신 번호를 씁니다(<code>agrovoc:c_7030</code>이 "Sheep/Ovin"). 사람이 읽는 이름은 언어 태그가 붙은 문자열로 따로 둡니다.</p>
+
+  <h3>레이블과 노트: 모두 subPropertyOf</h3>
+  <p>SKOS는 시소러스 관례에 따라 이름을 세 종류로 나눕니다. 대표 이름 <code>skos:prefLabel</code>, 다른 이름 <code>skos:altLabel</code>, 검색에만 쓰는 숨은 이름 <code>skos:hiddenLabel</code>입니다. SKOS 표준은 이 셋을 모두 <code>rdfs:label</code>의 하위 속성으로 선언합니다. Lesson 6의 속성 합집합 패턴 그대로입니다. 그래서 <code>rdfs:label</code>만 아는 표시 도구도 SKOS 이름을 모두 봅니다. 한 개념에 <code>rdfs:label</code>이 여러 개 추론되는 것도 문제없습니다. <code>rdfs:label</code>은 함수형 속성이 아니니까요. 설명용 속성 일곱 개 중 여섯(<code>skos:definition</code>, <code>scopeNote</code>, <code>example</code>, <code>historyNote</code>, <code>editorialNote</code>, <code>changeNote</code>)도 일곱째인 <code>skos:note</code>의 하위 속성입니다.</p>
+
+  <h3>의미 관계: 역관계와 전이 패턴</h3>
+  <p>개념 사이의 관계는 시소러스의 BT(상위어), NT(하위어), RT(관련어)에 해당하는 <code>skos:broader</code>, <code>skos:narrower</code>, <code>skos:related</code>가 중심입니다. SKOS 표준은 이들의 관계를 RDFS-Plus로 정해 둡니다.</p>
+  <table>
+    <tr><th>SKOS 표준의 선언</th><th>쓰인 패턴 (레슨)</th></tr>
+    <tr><td><code>skos:narrower owl:inverseOf skos:broader</code></td><td>역관계 (7)</td></tr>
+    <tr><td><code>skos:broader rdfs:subPropertyOf skos:broaderTransitive</code><br><code>skos:broaderTransitive a owl:TransitiveProperty</code></td><td>전이적이지 않은 속성 ⊂ 전이적 상위 속성 (8). 바로 위 개념과 몇 단계든 위 개념을 함께 유지. <code>skos:narrower</code>/<code>narrowerTransitive</code>도 같음</td></tr>
+    <tr><td><code>skos:related a owl:SymmetricProperty</code></td><td>대칭 (7). 전이적이지는 않음: 고기–식용 동물–거북–수생 동물–연체동물–자개로 이어져도 고기와 자개는 관련어가 아님</td></tr>
+    <tr><td><code>skos:prefLabel rdfs:subPropertyOf rdfs:label</code> 등</td><td>속성 합집합 (6)</td></tr>
+  </table>
+
+  <div class="callout pitfall">
+    <span class="label"><code>skos:broader</code>의 방향</span>
+    <p><code>agrovoc:c_7030 skos:broader agrovoc:c_4397</code>은 "양(c_7030)의 상위어는 가축(c_4397)"일까요, "가축이 양보다 넓다"를 거꾸로 쓴 것일까요? <code>rdfs:subClassOf</code>는 타입 전파 규칙이 방향을 분명히 정해 줍니다(원소가 더 많은 쪽이 상위). SKOS의 broader에는 그런 추론 규칙이 없어서, 방향은 표준의 주석("has broader")으로만 정해집니다. 정답은 전자입니다. <code>:Sheep skos:broader :Livestock</code>은 "양은 더 넓은 개념으로 가축을 <em>가진다</em>"입니다. 많은 사람이 반대로 읽으니 주의하세요. 추론으로 뜻을 정하는 것이 왜 좋은지 보여 주는 예이기도 합니다.</p>
+  </div>
+
+  <h3>어휘 잇기: 매핑 속성</h3>
+  <p>SKOS의 가장 큰 장점은 서로 다른 어휘를 <strong>이을 수 있다</strong>는 것입니다. 모든 개념이 URI를 가지므로, 한 어휘의 개념과 다른 어휘의 개념 사이의 관계를 트리플 하나로 말할 수 있습니다. 미국 국립농업도서관(NAL)의 "sheep"(<code>nal:38846</code>)과 AGROVOC의 "Sheep"은 어떤 관계일까요? 확신의 정도에 따라 매핑 속성을 고릅니다.</p>
+  <table>
+    <tr><th>속성</th><th>뜻 (관례)</th><th>표준의 RDFS-Plus 선언</th></tr>
+    <tr><td><code>skos:exactMatch</code></td><td>넓은 범위의 검색 응용에서 바꿔 써도 됨</td><td><code>rdfs:subPropertyOf skos:closeMatch</code>, 전이적</td></tr>
+    <tr><td><code>skos:closeMatch</code></td><td>일부 검색 상황에서 바꿔 써도 될 만큼 가까움</td><td>대칭</td></tr>
+    <tr><td><code>skos:broadMatch</code> / <code>narrowMatch</code></td><td>다른 어휘의 더 넓은/좁은 개념</td><td><code>rdfs:subPropertyOf skos:broader</code> / <code>narrower</code></td></tr>
+    <tr><td><code>skos:relatedMatch</code></td><td>같은 것은 아니지만 관련 있음 (NAL의 "mutton"과 AGROVOC의 "Sheep")</td><td><code>rdfs:subPropertyOf skos:related</code></td></tr>
+  </table>
+  <p>이 계층 덕분에 걱정할 일이 줄어듭니다. broadMatch를 쓰면 broader도 추론되므로 broader를 따로 적지 않아도 놓치는 것이 없습니다. closeMatch로 교차 참조하는 검색 시스템은 exactMatch도 모두 잡습니다. 매핑 속성 자체에는 <code>owl:sameAs</code> 같은 강한 추론 의미가 없고, 뜻은 대부분 검색 시스템이 어떻게 다룰지에 관한 <em>관례</em>입니다.</p>
+
+  <h3>개념 체계와 <code>exactMatch</code>를 쓰는 이유</h3>
+  <p>SKOS의 <strong>개념 체계(concept scheme)</strong>는 하나의 시소러스나 어휘에 해당하는 개념들의 모임입니다. 개념은 <code>skos:inScheme</code>으로 체계에 속하고, 트리의 꼭대기 개념은 <code>skos:hasTopConcept</code>로 표시합니다. 표준은 <code>skos:topConceptOf rdfs:subPropertyOf skos:inScheme</code>과 <code>skos:topConceptOf owl:inverseOf skos:hasTopConcept</code>를 선언해, 꼭대기 개념이 그 체계에 속한다는 것과 두 속성이 서로 역이라는 것을 추론하게 합니다.</p>
+  <p>이제 <code>owl:sameAs</code>가 있는데도 <code>skos:exactMatch</code>가 필요한 이유가 분명해집니다. 두 개념이 sameAs이면 모든 진술이 공유되므로, 반드시 같은 개념 체계에 속하게 됩니다. 개념 체계는 그 어휘를 관리하는 <em>기관과 작업 절차</em>를 나타내므로 이는 부적절합니다. NAL의 sheep이 AGROVOC 체계에 속하게 되어서는 안 되니까요. exactMatch는 검색에서 서로 대신 쓸 수 있다는 것만 말하고 훨씬 적게 약속합니다.</p>
+
+  <div class="demo" id="demo-skos">
+    <div class="demo-title">AGROVOC 조각과 SKOS 표준의 선언</div>
+    <p class="demo-hint">위쪽 블록은 SKOS 표준이 정한 트리플 일부, 아래쪽은 AGROVOC의 양 관련 개념입니다(교재의 예를 줄인 것). "레이블 모두 보기", "가축의 모든 하위 개념" 질의를 실행해 보세요. NAL의 sheep을 잇는 줄의 <code>skos:exactMatch</code>를 <code>owl:sameAs</code>로 바꾸면 <code>skos:inScheme</code>에 무슨 일이 생기는지 보세요.</p>
+  </div>
+
+  <h3>SKOS 무결성: 추론이 아니라 검사</h3>
+  <p>SKOS는 추론 규칙만 있는 것이 아닙니다. 표준에는 SKOS 모델이 지켜야 하는 <strong>무결성 조건(integrity conditions)</strong>도 있습니다. 이 조건을 어긴 모델은 표준에 맞는다고 할 수 없습니다. 예를 들어 "한 자원은 언어 태그마다 <code>skos:prefLabel</code>을 최대 하나 갖는다", "<code>skos:related</code>와 <code>skos:broaderTransitive</code>는 서로 겹치지 않는다(관련어이면서 상위어일 수 없다)"가 있습니다. 이런 조건은 추론으로 새 트리플을 만드는 것이 아니라, 위반이 있으면 참이 되는 SPARQL <code>ASK</code>로 <em>검사</em>합니다.</p>
+  <pre><code>ASK WHERE { ?c skos:prefLabel ?l1 , ?l2 .
+            FILTER (lang(?l1) = lang(?l2) &amp;&amp; ?l1 != ?l2) }   # true면 위반</code></pre>
+
+  <div class="callout ahead">
+    <span class="label">Module 5에서</span>
+    <p>SKOS 무결성은 "추론(새 사실을 결론)"과 "검증(규칙 위반을 보고)"이 서로 다른 일이라는 것을 보여 줍니다. Module 5에서는 OWL로 모순을 찾아내는 방법과, SHACL로 이런 검사를 표준 방식으로 적는 방법을 배웁니다.</p>
+  </div>
+
+  <div class="callout key">
+    <span class="label">핵심 정리</span>
+    <ul>
+      <li><strong>SKOS</strong>: 통제 어휘·시소러스를 웹에서 나누고 잇는 W3C 표준. 개념마다 URI.</li>
+      <li>SKOS 자체가 RDFS-Plus 패턴으로 정의됩니다: 레이블 ⊂ <code>rdfs:label</code>, broader ⊂ 전이적 broaderTransitive, narrower = broader의 역, related는 대칭.</li>
+      <li><code>:A skos:broader :B</code> = "A의 상위어는 B". 방향을 정하는 추론 규칙이 없으니 주의.</li>
+      <li>매핑(<code>exactMatch</code> ⊂ <code>closeMatch</code>, <code>broadMatch</code> ⊂ <code>broader</code>)은 sameAs보다 약한 약속. 개념 체계(관리 주체)를 섞지 않습니다.</li>
+      <li>무결성 조건은 추론이 아니라 <code>ASK</code> 같은 검사로 확인합니다.</li>
+    </ul>
+  </div>
+
+  <div class="check" data-check="c11-direction"></div>
+  <div class="check" data-check="p11-broader"></div>
+  <div class="check" data-check="c11-exact"></div>
+  <div class="check" data-check="t11-integrity"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="summary" data-title="정리">
+  <div class="lesson-kicker">정리</div>
+  <h2>정리: 학습 목표 점검</h2>
+  <p class="lead">펼치기 전에 먼저 자기 말로 답해 보세요.</p>
+
+  <details class="callout">
+    <summary>LO1. 주장된 트리플과 추론된 트리플은 어떻게 다르고, "추론이 의미를 정의한다"는 무슨 뜻인가?</summary>
+    <ul>
+      <li>추론 = 주어진 트리플로부터 새 트리플을 결정해 주장된 것처럼 다루기. 주장된 트리플은 출처가 넣은 것, 추론된 트리플은 규칙이 더한 것. 이미 주장된 트리플을 추론해도 주장된 것으로 침. 둘은 논리적으로 동등하고 추론된 것도 다음 추론의 근거. <a href="#inference">레슨 1</a></li>
+      <li>어휘의 뜻 = 추론 규칙. <code>rdfs:subClassOf</code>의 뜻은 타입 전파 규칙 하나. 시소러스(관례)나 객체 지향(동작, 재정의 가능)과 달리, 다중 상속 같은 새 조합의 뜻도 규칙이 정함 → 출처마다 해석이 갈리지 않음. <a href="#inference">레슨 1</a></li>
+      <li>언제: 캐시된 추론(저장, 빠름, 삭제 처리 어려움 — 여러 근거) vs 그때그때 추론(질의 때 계산) vs 질의 다시 쓰기. 어느 쪽이든 모델은 <strong>실행 가능한 명세</strong>. <a href="#when">레슨 2</a></li>
+    </ul>
+  </details>
+  <details class="callout">
+    <summary>LO2. subClassOf, subPropertyOf, domain, range로 무엇이 추론되는지 어떻게 예측하나?</summary>
+    <ul>
+      <li>subClassOf: <code>?x a ?A</code> → <code>?x a ?B</code>, 그리고 연쇄. subPropertyOf: <code>?x ?q ?y</code> → <code>?x ?r ?y</code>, 그리고 연쇄. 스키마도 트리플. <a href="#rdfs">레슨 3</a></li>
+      <li>domain: P를 쓴 트리플의 주어 → D. range: 목적어 → R. subClassOf와 맞물려 상위 클래스까지. 리터럴 목적어에는 타입 트리플을 적을 수 없음. 쓰임새로 분류·걸러내기. <a href="#domain-range">레슨 4</a></li>
+      <li>교집합/합집합은 한 방향만(공통 하위/상위 클래스), 속성 옮기기, 용어 조정(포함·겹침·같음). <a href="#reconcile">레슨 6</a></li>
+      <li>예측 요령: 규칙을 하나씩 적용하고, 새로 나온 트리플로 다시 적용하기를 더 나올 것이 없을 때까지.</li>
+    </ul>
+  </details>
+  <details class="callout">
+    <summary>LO3. 왜 domain/range는 제약이 아니라 추론 규칙인가?</summary>
+    <ul>
+      <li>RDFS는 어떤 입력도 무효라고 하지 않음. 선언과 안 맞아 보이는 쓰임은 오류 대신 그에 맞는 타입을 결론. "원소가 아니다"를 말할 수단이 없어 모순도 없음. 열린 세계 가정.</li>
+      <li>결과: 잘못된 데이터는 이상한 타입으로 드러남. domain이 여럿이면 교집합. domain 있는 속성끼리 subPropertyOf로 묶으면 타입이 번짐(QEII가 사람) → domain 없는 공통 상위 속성.</li>
+      <li>검사가 필요하면 SHACL, 모순 탐지는 OWL(Module 5). <a href="#not-constraints">레슨 5</a></li>
+    </ul>
+  </details>
+  <details class="callout">
+    <summary>LO4. inverse, symmetric, transitive, sameAs, functional 속성으로 어떤 통합 문제를 푸나?</summary>
+    <ul>
+      <li>inverseOf + subPropertyOf: 방향이 다른 출처를 한 속성으로(signedTo/borrows, hasSon → hasParent). SymmetricProperty: 양방향 관계. AAA로 언어 확장(superClassOf). <a href="#inverse">레슨 7</a></li>
+      <li>TransitiveProperty + subPropertyOf: 직접 관계와 연쇄를 함께(부모/조상, partOf 두 버전, 의존 관계). 섞은 뒤 전이 vs 전이 후 섞기. <a href="#transitive">레슨 8</a></li>
+      <li>equivalentClass/Property, sameAs(모든 진술 바꿔 쓰기, 강한 약속). <a href="#sameas">레슨 9</a></li>
+      <li>Functional(값 하나 → 값끼리 sameAs), InverseFunctional(키 → 주어끼리 sameAs). 오류가 아니라 같음 추론. + equivalentProperty로 두 DB 자동 연결. <a href="#functional">레슨 10</a></li>
+      <li>SKOS는 이 패턴들로 만든 어휘 표준. exactMatch는 sameAs보다 약한 매핑. <a href="#skos">레슨 11</a></li>
+    </ul>
+  </details>
+
+  <h3>핵심 용어</h3>
+  <table>
+    <tr><th>용어</th><th>한 줄 정의</th></tr>
+    <tr><td>inference (추론)</td><td>주어진 트리플로부터 새 트리플을 결정해, 주장된 것처럼 다루는 일. 시맨틱 웹은 어휘의 뜻을 추론 규칙으로 정함.</td></tr>
+    <tr><td>asserted vs. inferred triples</td><td>출처가 넣은 트리플 vs 추론 규칙이 더한 트리플. 논리적으로 동등.</td></tr>
+    <tr><td><code>rdfs:subClassOf</code></td><td>하위 클래스의 원소는 상위 클래스의 원소(타입 전파). 연쇄됨.</td></tr>
+    <tr><td><code>rdfs:subPropertyOf</code></td><td>하위 속성으로 이어진 쌍은 상위 속성으로도 이어짐. 연쇄됨.</td></tr>
+    <tr><td><code>rdfs:domain</code></td><td>그 속성을 쓴 트리플의 주어를 그 클래스로 분류하는 규칙. 제약이 아님.</td></tr>
+    <tr><td><code>rdfs:range</code></td><td>그 속성을 쓴 트리플의 목적어를 그 클래스로 분류하는 규칙. 제약이 아님.</td></tr>
+    <tr><td>term reconciliation (용어 조정)</td><td>출처마다 다른 용어를 한 응용에서 함께 쓰도록 subClassOf/subPropertyOf 패턴으로 잇는 일.</td></tr>
+    <tr><td>RDFS-Plus</td><td>RDFS + OWL의 일부(역·대칭·전이·동등·sameAs·함수형). 교재가 정한 실용적 부분 집합.</td></tr>
+    <tr><td><code>owl:inverseOf</code></td><td>주어와 목적어를 바꾼 관계. 양방향으로 추론.</td></tr>
+    <tr><td><code>owl:TransitiveProperty</code></td><td>R(a,b), R(b,c)이면 R(a,c)인 속성의 클래스.</td></tr>
+    <tr><td><code>owl:sameAs</code></td><td>두 URI가 같은 개체. 한쪽의 모든 트리플이 다른 쪽에도 성립.</td></tr>
+    <tr><td><code>owl:FunctionalProperty</code></td><td>대상마다 값이 하나인 속성. 두 값은 같다고(sameAs) 추론.</td></tr>
+    <tr><td><code>owl:InverseFunctionalProperty</code></td><td>값이 대상을 정하는(키 같은) 속성. 같은 값을 가진 두 대상은 같다고 추론.</td></tr>
+    <tr><td>SKOS</td><td>통제 어휘·시소러스를 웹에서 나누고 잇는 W3C 표준. RDFS-Plus 패턴으로 정의됨.</td></tr>
+  </table>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="quiz" data-title="최종 평가">
+  <div class="lesson-kicker">최종 평가</div>
+  <h2>Module 4 최종 평가</h2>
+  <div id="final-quiz"></div>
+</section>
+
+</main>
+</div>
+<script src="data.js"></script>
+<script src="../assets/sparql.js"></script>
+<script src="../assets/infer.js"></script>
+<script src="../assets/course.js"></script>
+<script src="demos.js"></script>
+</body>
+</html>
