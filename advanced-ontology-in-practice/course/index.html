@@ -6,9 +6,9 @@
 <title>Advanced Ontology in Practice — 인터랙티브 코스</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
-<body>
+<body data-course="aop">
 <div class="hub">
-  <p class="lesson-kicker">University of Self-Study</p>
+  <p class="lesson-kicker"><a class="back" href="../../index.html">← University of Self-Study</a></p>
   <h1>Advanced Ontology in Practice</h1>
   <p class="lead">연결된 데이터를 그래프 데이터베이스와 시맨틱 웹의 두 관점에서 처음부터 쌓아 올리는 코스입니다. 각 모듈은 개념 설명, 직접 조작해 보는 실습, 확인 문제, 최종 평가로 이루어집니다.</p>
   <p class="small">진도와 점수는 이 브라우저(localStorage)에만 저장됩니다.</p>
@@ -23,11 +23,12 @@ const MODULES = [
   { id: 'm3', n: 3, href: 'module-3/index.html', title: 'RDF & SPARQL: 웹 규모의 데이터 모델',
     desc: '셀 하나가 트리플 하나가 되는 이유, URI로 그래프 병합하기, Turtle 직렬화와 블랭크 노드, reification과 n-ary 관계, 브라우저에서 실행되는 SPARQL(SELECT·ASK·CONSTRUCT 규칙·프로퍼티 경로·SERVICE), 그리고 같은 질문을 Cypher와 SPARQL로 비교하기.' },
   { id: 'm4', n: 4, href: 'module-4/index.html', title: 'RDFS & Inference: 스키마가 데이터를 만든다', desc: '주장과 추론, subClassOf·subPropertyOf·domain·range, 제약이 아닌 추론 규칙, RDFS-Plus(inverse·transitive·sameAs·functional)와 SKOS.' },
-  { id: 'm5', n: 5, title: 'OWL, Validation(SHACL) & Modeling Practice', desc: 'Restriction, 모순 탐지, OWA vs CWA, SHACL, 안티패턴.' },
+  { id: 'm5', n: 5, href: 'module-5/index.html', title: 'OWL, Validation(SHACL) & Modeling Practice',
+    desc: 'someValuesFrom·allValuesFrom·hasValue 제한, 집합 연산과 카디널리티로 클래스 정의하기, 추론기가 찾는 클래스 관계·모순·만족 불가능한 클래스, 열린 세계의 OWL과 닫힌 세계의 SHACL, 모델링 안티패턴, OWL 2 프로파일과 두 가지 모델링 철학.' },
 ];
 const cards = document.getElementById('cards');
 for (const m of MODULES) {
-  const get = (k) => { try { return JSON.parse(localStorage.getItem(`aop:${m.id}:${k}`)); } catch { return null; } };
+  const get = (k) => { try { return JSON.parse(localStorage.getItem(`${document.body.dataset.course}:${m.id}:${k}`)); } catch { return null; } };
   const prog = get('progress'), best = get('quizBest');
   const el = document.createElement(m.href ? 'a' : 'div');
   el.className = 'card' + (m.href ? '' : ' locked');

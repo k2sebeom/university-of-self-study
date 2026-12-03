@@ -6,7 +6,7 @@
 <title>Module 3 — RDF &amp; SPARQL: 웹 규모의 데이터 모델</title>
 <link rel="stylesheet" href="../assets/course.css">
 </head>
-<body data-module="m3">
+<body data-course="aop" data-module="m3">
 <button class="menu-btn" type="button">☰ 목차</button>
 <div class="layout">
 <aside class="sidebar">
@@ -373,20 +373,29 @@ _:c rdf:first b:Hamnet ;   rdf:rest rdf:nil .</code></pre>
   <p>가장 단순한 RDF 저장소는 주어·술어·목적어 세 열짜리 관계형 테이블 하나입니다. 이 경우 그래프 패턴 질의는 모두 같은 테이블의 셀프 조인(self-join)이 됩니다. 실제 제품들은 IRI에 맞춘 색인으로 이보다 훨씬 효율적으로 저장합니다.</p>
 
   <h3>연합: 먼저 합칠까, 질의할 때 합칠까</h3>
-  <p>여러 출처를 함께 질의하는 것을 <strong>연합(federation)</strong>이라고 합니다. 방법은 두 가지입니다.</p>
+  <p>여러 출처를 함께 질의하는 것을 <strong>연합(federation)</strong>이라고 합니다. 구체적인 상황으로 생각해 봅시다. 우리 영화 데이터에는 배우가 어느 영화에 출연했는지는 있지만 배우의 <em>본명</em>은 없습니다. 본명은 다른 기관이 운영하는 백과사전 데이터에 있습니다. 두 출처는 이렇게 생겼습니다.</p>
+  <div class="grid-2">
+    <div class="pane"><h5>우리 영화 데이터</h5>
+<pre><code>:JamesDean :playedIn :Giant ;
+    rdfs:label "James Dean" ;
+    skos:exactMatch enc:James_Dean .</code></pre></div>
+    <div class="pane"><h5>백과사전 데이터 (다른 기관)</h5>
+<pre><code>enc:James_Dean
+    rdfs:label "James Dean" ;
+    enc:birthName "James Byron Dean" .</code></pre></div>
+  </div>
+  <p><code>skos:exactMatch</code>는 "이 두 URI는 정확히 같은 대상을 가리킨다"고 적어 두는 연결 속성입니다(SKOS라는 W3C 어휘에 들어 있습니다). 영화 데이터는 이 연결 덕분에 백과사전의 어느 항목이 제임스 딘인지 정확히 압니다. 이제 "〈자이언트〉에 출연한 배우들의 본명은?"이라는 질문에는 어느 출처도 혼자 답하지 못하고, 두 출처를 함께 봐야 합니다. 방법은 두 가지입니다.</p>
   <div class="grid-2">
     <div class="pane"><h5>① 먼저 병합하고 질의하기</h5>
-      <p class="small">모든 출처를 트리플로 바꿔 한 저장소에 병합한 <strong>연합 그래프(federated graph)</strong>를 만들고, 애플리케이션은 그 그래프에만 질의합니다. 질의는 트리플이 어디서 왔는지 몰라도 되고, 출처를 더 늘려도 질의를 고칠 필요가 없습니다. 데이터 연합의 관심사와 애플리케이션의 관심사가 분리됩니다. 이 코스의 뒤 모듈은 모두 이미 병합된 그래프를 가정합니다.</p></div>
+      <p class="small">백과사전 데이터를 내려받아 우리 저장소에 병합합니다. 그러면 위 두 조각이 <code>enc:James_Dean</code>에서 이어진 한 그래프, 곧 <strong>연합 그래프(federated graph)</strong>가 되고, 질문은 이 그래프 하나에 던지면 됩니다. 질의는 트리플이 어디서 왔는지 몰라도 되고, 출처를 더 늘려도 질의를 고칠 필요가 없습니다. 데이터를 모으는 일과 질문하는 일이 분리됩니다. 이 코스의 뒤 모듈은 모두 이미 병합된 그래프를 가정합니다.</p></div>
     <div class="pane"><h5>② 질의할 때 연합하기</h5>
-      <p class="small">데이터가 너무 크거나 웹에서만 접근할 수 있어 미리 합치기 어려우면, 질의 안에서 <code>SERVICE &lt;엔드포인트 URL&gt; { … }</code>로 패턴 일부를 원격 SPARQL 엔드포인트에 보냅니다(SPARQL 1.1). 앞 패턴에서 정해진 값이 원격 질의에 그대로 전달됩니다.</p></div>
+      <p class="small">백과사전이 너무 크거나 웹에서 질의로만 열려 있어 통째로 가져오기 어려울 때가 있습니다. 이때는 질문을 둘로 나눕니다. 먼저 우리 데이터에서 "〈자이언트〉 배우와 그 백과사전 항목"(<code>enc:James_Dean</code> …)을 찾고, 찾은 항목마다 "이 항목의 본명은?"이라는 작은 질문을 백과사전의 <strong>SPARQL 엔드포인트</strong>(위 표의 질의 엔진을 웹 서비스로 연 것)에 보내 답을 받아 붙입니다. 질의 언어 SPARQL 1.1은 이를 위해 <code>SERVICE</code>라는 문법을 제공합니다.</p></div>
   </div>
-  <p>두 번째 방법을 직접 해 봅시다. 아래 영화 데이터에는 배우의 본명이 없습니다. 대신 각 배우를 어느 백과사전 데이터의 항목과 <code>skos:exactMatch</code>로 이어 두었습니다. 실습 환경 안에 그 백과사전의 SPARQL 엔드포인트를 흉내 내어 두었습니다.</p>
-
-  <div class="demo" id="pg-service">
-    <div class="demo-title">SERVICE로 다른 엔드포인트에 묻기</div>
-    <p class="demo-hint">질의를 실행해 보세요. <code>SERVICE</code> 블록 안의 패턴은 영화 데이터가 아니라 <code>&lt;http://example.org/encyclopedia/sparql&gt;</code>에서 찾습니다(이 페이지 안의 모의 엔드포인트). 예시로 이름 문자열로 잇는 방법과 비교해 보세요.</p>
+  <p>어느 방법이든 두 출처를 잇는 고리는 <code>skos:exactMatch</code>로 적어 둔 <strong>URI</strong>입니다. 만약 이 연결 없이 이름 문자열로 이으면 어떻게 될까요? 영화 제목 "Giant"로 백과사전을 찾으면 영화 〈자이언트〉 항목뿐 아니라 같은 제목의 <em>원작 소설</em> 항목까지 걸려 나옵니다. 병합에서 본 "같은 이름, 다른 것" 함정이 연합에서도 그대로 나타나는 것입니다. 연합의 품질도 결국 <strong>URI로 정체성을 정해 두었느냐</strong>에 달려 있습니다.</p>
+  <div class="callout ahead">
+    <span class="label">레슨 7에서</span>
+    <p>②를 직접 해 보려면 질문을 적는 언어인 SPARQL을 먼저 알아야 합니다. 레슨 7에서 SPARQL의 기본(<code>SELECT</code>와 그래프 패턴)을 배운 뒤, 바로 이 예시를 <code>SERVICE</code>로 실행하고 제목 문자열로 이었을 때 무엇이 섞여 나오는지도 확인합니다. 지금은 "먼저 합치기"와 "질의할 때 합치기"가 언제 알맞은지만 구별할 수 있으면 됩니다.</p>
   </div>
-  <p>이름 문자열(<code>rdfs:label</code>)로 원격 항목을 찾으면, 원격 데이터에 같은 이름의 다른 대상이 있을 때 엉뚱한 결과가 섞입니다. 예시의 "제목으로 잇기"를 실행해 보면 영화 항목뿐 아니라 같은 제목의 원작 소설 항목까지 걸려 나옵니다. 〈자이언트〉와 〈에덴의 동쪽〉은 모두 같은 제목의 소설을 영화로 만든 것이거든요. 출처가 미리 정확한 URI 연결(<code>skos:exactMatch</code>)을 담아 두면 질의도 짧아지고 틀릴 일도 줄어듭니다. 결국 연합의 품질도 <strong>URI로 정체성을 정해 두었느냐</strong>에 달려 있습니다.</p>
 
   <div class="callout key">
     <span class="label">핵심 정리</span>
@@ -553,6 +562,25 @@ SELECT DISTINCT ?class WHERE { ?x a ?class }                      # 데이터에
     <p class="demo-hint">두 예시를 차례로 실행해 결과 표가 같은지, 그리고 단계별 중간 결과 수가 어떻게 다른지 비교해 보세요.</p>
   </div>
   <p class="small">실제 엔진들은 대개 통계를 이용해 실행 순서를 스스로 다시 정합니다(질의 최적화). 그래도 사람이 읽기 좋은 순서가 대개 효율적인 순서이기도 하므로 이 규칙은 쓸모가 있습니다.</p>
+
+  <h3>다른 엔드포인트에 묻기: SERVICE</h3>
+  <p><a href="#merge">레슨 5</a>에서 미뤄 둔 질문으로 돌아가 봅시다. "〈자이언트〉에 출연한 배우들의 본명은?" 우리 영화 데이터에는 본명이 없고, 각 배우가 <code>skos:exactMatch</code>로 백과사전 항목에 이어져 있을 뿐입니다. 본명은 백과사전의 SPARQL 엔드포인트에 물어야 합니다. 지금까지 배운 그래프 패턴에 한 가지만 더하면 됩니다.</p>
+  <pre><code>SELECT ?name ?birthName WHERE {
+  ?actor :playedIn :Giant ;                      # ① 우리 데이터에서:
+         rdfs:label ?name ;                      #    〈자이언트〉 배우, 이름,
+         skos:exactMatch ?entry .                #    백과사전 항목을 찾는다
+  SERVICE &lt;http://example.org/encyclopedia/sparql&gt; {
+    ?entry enc:birthName ?birthName .            # ② 이 패턴만 원격 엔드포인트에 보낸다
+  }
+}</code></pre>
+  <p><code>SERVICE &lt;엔드포인트 URL&gt; { … }</code> 블록 안의 패턴은 우리 데이터가 아니라 그 URL의 엔드포인트에서 찾습니다. 블록 밖과 안에 같은 변수 <code>?entry</code>가 나오므로 두 부분은 이 변수에서 <strong>조인</strong>됩니다. 앞에서 본 "같은 변수는 같은 값" 원리가 출처의 경계를 넘어서도 그대로 적용되는 것입니다. ①에서 <code>?entry</code>가 <code>enc:James_Dean</code> 등으로 정해지면, 엔진은 그 값을 넣은 작은 질문을 원격에 보내고 돌아온 답을 행에 붙입니다. 방금 본 패턴 순서 규칙대로, 값이 먼저 정해져 있어야 원격에 보내는 질문이 작아집니다.</p>
+  <p class="small">이 페이지에서는 실제 네트워크 대신 <code>&lt;http://example.org/encyclopedia/sparql&gt;</code>라는 모의 엔드포인트를 흉내 내어 두었습니다. 접두사 <code>skos:</code>와 <code>enc:</code>도 미리 선언되어 있습니다.</p>
+
+  <div class="demo" id="pg-service">
+    <div class="demo-title">SERVICE로 다른 엔드포인트에 묻기</div>
+    <p class="demo-hint">먼저 기본 질의를 실행해 본명이 붙어 나오는지 보세요. 그다음 예시 "제목으로 잇기"를 실행해 결과의 <code>?kind</code> 열을 살펴보고, "없는 엔드포인트"로 원격이 응답하지 않을 때 어떻게 되는지도 확인해 보세요.</p>
+  </div>
+  <p>"제목으로 잇기"는 <code>skos:exactMatch</code> 대신 영화 제목 문자열(<code>rdfs:label</code>)이 같은 원격 항목을 찾습니다. 결과에 <code>enc:Film</code>뿐 아니라 <code>enc:Novel</code>이 섞여 나옵니다. 〈자이언트〉와 〈에덴의 동쪽〉은 모두 같은 제목의 소설을 영화로 만든 것이라, 원격 데이터에 같은 이름의 다른 대상이 있기 때문입니다. 레슨 5에서 말한 대로, 출처가 정확한 URI 연결을 미리 담아 두면 질의도 짧아지고 틀릴 일도 줄어듭니다.</p>
 </section>
 
 <!-- ================================================================ -->
@@ -802,7 +830,7 @@ WHERE { ?a foaf:page ?page . ?b foaf:page ?page .
     <ul>
       <li>병합 = 트리플 집합의 합집합. URI가 같은 노드만 하나로 합쳐지고, 그 노드를 통해 출처들이 이어져 어느 출처도 혼자 답할 수 없던 질문에 답할 수 있게 된다.</li>
       <li>함정: 문자열 식별(같은 이름, 다른 것 → 잘못 합쳐짐), 서로 다른 URI(같은 것 → 합쳐지지 않음, Module 4의 <code>owl:sameAs</code>), 블랭크 노드(합쳐지지 않음).</li>
-      <li>RDF 저장소는 병합이 기본 기능. 연합은 먼저 병합(연합 그래프)하거나 <code>SERVICE</code>로 질의할 때. <a href="#merge">레슨 5</a></li>
+      <li>RDF 저장소는 병합이 기본 기능. 연합은 먼저 병합(연합 그래프)하거나 <code>SERVICE</code>로 질의할 때. <a href="#merge">레슨 5</a>, 실습은 <a href="#sparql">레슨 7</a></li>
     </ul>
   </details>
   <details class="callout">

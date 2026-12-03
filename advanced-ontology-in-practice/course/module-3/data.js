@@ -582,20 +582,36 @@ lit:Sonnet20 lit:addressedTo _:youth .`,
         explain: '배역이라는 사건이 자원이 되었으므로 배우, 배역, 영화를 한 곳에 묶고, 나중에 "출연료", "크레딧 순서" 같은 정보도 더 달 수 있습니다. LPG라면 <code>(branagh)-[:PLAYED {role:\'Hamlet\'}]-&gt;(film)</code>처럼 관계 속성으로 쓸 수도 있지만, 배역(Hamlet이라는 등장인물)을 다른 데이터와 잇고 싶다면 LPG에서도 배역을 노드로 만듭니다.',
       },
       't6-sources': {
-        type: 'sparql',
-        dataset: 'provenance',
-        q: '이 데이터에는 "누가 무엇을 썼다"는 주장이 reification으로 들어 있습니다. <strong>〈햄릿〉의 저자에 대한 주장</strong>을 찾아, 그렇게 말하는 출처(<code>?source</code>)와 주장된 저자(<code>?author</code>)를 구하세요. 시작 질의를 먼저 실행해 왜 결과가 없는지 확인해 보세요.',
-        starter: `SELECT ?author WHERE {
-  ?author lit:wrote lit:Hamlet .
-}`,
-        solution: `SELECT ?source ?author WHERE {
-  ?source src:says ?st .
-  ?st rdf:subject ?author ;
-      rdf:predicate lit:wrote ;
-      rdf:object lit:Hamlet .
-}`,
-        hint: '주장은 <code>?st rdf:subject … ; rdf:predicate … ; rdf:object …</code> 모양으로 들어 있고, 출처는 <code>?source src:says ?st</code>로 그 문장 자원을 가리킵니다.',
-        explain: '시작 질의가 빈 결과를 돌려준 것은 〈햄릿〉의 저자에 대한 트리플이 주장된 적이 없기 때문입니다. 대신 문장 자원의 <code>rdf:subject</code>/<code>rdf:predicate</code>/<code>rdf:object</code>를 패턴으로 맞추면 "누가 무엇을 말했나"를 물을 수 있습니다. <code>src:trust</code>를 더해 신뢰도가 0.5 넘는 출처만 믿는 질의도 만들 수 있습니다.',
+        type: 'turtle',
+        q: '<code>lit:Hamlet</code>의 저자를 두고 출처 둘이 엇갈립니다. <strong>백과사전 A</strong>(<code>src:EncyclopediaA</code>)는 셰익스피어가 햄릿을 썼다고 말하고, <strong>블로그 B</strong>(<code>src:BlogB</code>)는 말로(<code>lit:Marlowe</code>)가 햄릿을 썼다고 말합니다. 우리는 아직 어느 쪽도 확인하지 않았으므로 <em>누가 무엇을 말했는지만</em> 기록하려 합니다. 시작 코드는 두 주장을 사실처럼 적어 버렸습니다. 첫 주장은 문장 자원 <code>q:s1</code>, 둘째 주장은 <code>q:s2</code>로 reification하고, 각 출처가 <code>src:says</code>로 자기 문장을 가리키게 고쳐 보세요.',
+        starter: `@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix lit: <http://example.org/lit#> .
+@prefix src: <http://example.org/sources#> .
+@prefix q:   <http://example.org/statements#> .
+
+# 이렇게 적으면 두 주장을 모두 사실로 받아들인 셈이고,
+# 누가 그렇게 말했는지도 사라집니다.
+lit:Shakespeare lit:wrote lit:Hamlet .
+lit:Marlowe     lit:wrote lit:Hamlet .
+`,
+        solution: `@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix lit: <http://example.org/lit#> .
+@prefix src: <http://example.org/sources#> .
+@prefix q:   <http://example.org/statements#> .
+
+q:s1 a rdf:Statement ;
+    rdf:subject   lit:Shakespeare ;
+    rdf:predicate lit:wrote ;
+    rdf:object    lit:Hamlet .
+q:s2 a rdf:Statement ;
+    rdf:subject   lit:Marlowe ;
+    rdf:predicate lit:wrote ;
+    rdf:object    lit:Hamlet .
+
+src:EncyclopediaA src:says q:s1 .
+src:BlogB         src:says q:s2 .`,
+        hint: '문장 하나는 <code>q:s1 a rdf:Statement ; rdf:subject … ; rdf:predicate … ; rdf:object … .</code>의 네 트리플로 묘사합니다. 출처는 <code>src:EncyclopediaA src:says q:s1 .</code>처럼 그 문장 자원을 가리킵니다. 그리고 우리는 어느 주장도 확인하지 않았으니, 시작 코드의 두 트리플은 남겨 두면 안 됩니다.',
+        explain: '주장 하나가 문장 자원 하나(트리플 4개)가 되고, 출처는 그 자원을 <code>src:says</code>로 가리킵니다. 원래 트리플 <code>lit:Shakespeare lit:wrote lit:Hamlet</code>은 그래프 어디에도 없습니다. reification은 문장을 <em>묘사</em>할 뿐 <em>주장</em>하지 않기 때문입니다. 덕분에 서로 모순되는 두 주장도 나란히 기록할 수 있고, 나중에 백과사전 A만 믿기로 하면 그때 원래 트리플을 따로 적으면 됩니다. 출처가 자원이므로 <code>src:EncyclopediaA src:trust 0.9</code>처럼 출처에 대한 정보도 더 달 수 있습니다. 이렇게 기록한 주장을 출처별로 꺼내는 질의는 SPARQL을 배운 뒤 최종 평가에서 다룹니다.',
       },
 
       /* ---------------- Lesson 7 ---------------- */

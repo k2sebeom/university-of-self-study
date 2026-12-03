@@ -1931,7 +1931,7 @@
   /* ================================================================ */
   /* Question types                                                    */
   /* ================================================================ */
-  const codeKey = (id) => id && `aop:${document.body.dataset.module}:code:${id}`;
+  const codeKey = (id) => id && `${document.body.dataset.course}:${document.body.dataset.module}:code:${id}`;
   const saveCode = (id, v) => { try { if (id) localStorage.setItem(codeKey(id), v); } catch { /* ignore */ } };
   const loadCode = (id) => { try { return id ? localStorage.getItem(codeKey(id)) : null; } catch { return null; } };
   function feedbackBox() {
@@ -2053,7 +2053,13 @@
     if (def.mode === 'data') {
       ed = TurtleEditor({ text: saved ?? def.starter ?? '', views: ['graph', 'table'], note: '작성한 Turtle로 그래프를 만든 뒤, 아래 테스트 질의들을 그 그래프에 실행합니다.' });
     } else {
-      ed = Playground({ dataset: def.dataset || null, query: saved ?? def.starter ?? '', note: def.dataset ? '▶ 실행은 위 데이터셋에 질의합니다. 테스트는 각자 정해진 데이터에 같은 질의를 실행합니다.' : '테스트마다 서로 다른 작은 데이터에 같은 질의를 실행합니다.' });
+      // Without a named dataset, let ▶ run against the first test's data so its prefixes resolve and the learner sees real results.
+      const firstData = !def.dataset && (def.tests || []).find((t) => t.data);
+      const pgData = def.dataset || (firstData ? { turtle: firstData.data } : null);
+      const note = def.dataset ? '▶ 실행은 위 데이터셋에 질의합니다. 테스트는 각자 정해진 데이터에 같은 질의를 실행합니다.'
+        : firstData ? `▶ 실행은 첫 번째 테스트(${esc(firstData.name)})의 데이터에 질의합니다. 테스트는 각자 정해진 데이터에 같은 질의를 실행합니다.`
+        : '테스트마다 서로 다른 작은 데이터에 같은 질의를 실행합니다.';
+      ed = Playground({ dataset: pgData, query: saved ?? def.starter ?? '', note });
     }
     const getSrc = () => (def.mode === 'data' ? ed.text : ed.query);
     root.append(ed.el);

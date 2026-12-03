@@ -1,7 +1,7 @@
-/* Advanced Ontology in Practice — shared course engine
+/* Course engine (University of Self-Study) — the original lives in templates/course/assets/course.js
  *
  * A module page provides:
- *   <body data-module="m1">
+ *   <body data-course="<storage prefix>" data-module="m1">     (localStorage keys: <prefix>:m1:…)
  *   <section class="lesson" id="..." data-title="..."> ... </section>   (one per lesson)
  *   <div class="check" data-check="id"></div>                            (formative check, data in MODULE_DATA.checks)
  *   <div id="final-quiz"></div>                                          (final evaluation, data in MODULE_DATA.quiz)
@@ -20,7 +20,9 @@
 
   const MODULE = document.body.dataset.module;
   const DATA = window.MODULE_DATA || { checks: {}, quiz: null };
-  const KEY = (k) => `aop:${MODULE}:${k}`;
+  const COURSE = document.body.dataset.course;
+  if (!COURSE) console.error("course.js: <body data-course> is missing; progress keys will collide with other courses");
+  const KEY = (k) => `${COURSE}:${MODULE}:${k}`;
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem(KEY(k)); return v == null ? d : JSON.parse(v); } catch { return d; } },

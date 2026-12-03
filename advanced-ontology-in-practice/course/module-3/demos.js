@@ -280,7 +280,7 @@
   })();
 
   /* ================================================================ */
-  /* Lesson 5: SERVICE                                                  */
+  /* Lesson 7: SERVICE (federation concept introduced in Lesson 5)     */
   /* ================================================================ */
   mountPg('pg-service', {
     dataset: 'movies',

@@ -1160,7 +1160,7 @@
   /* Question types for the course engine                              */
   /* ================================================================ */
   const datasets = () => (window.MODULE_DATA && window.MODULE_DATA.datasets) || {};
-  const codeKey = (id) => id && `aop:${document.body.dataset.module}:code:${id}`;
+  const codeKey = (id) => id && `${document.body.dataset.course}:${document.body.dataset.module}:code:${id}`;
   const saveCode = (id, v) => { try { if (id) localStorage.setItem(codeKey(id), v); } catch { /* ignore */ } };
   const loadCode = (id) => { try { return id ? localStorage.getItem(codeKey(id)) : null; } catch { return null; } };
 

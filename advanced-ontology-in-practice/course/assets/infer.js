@@ -131,6 +131,7 @@
   function infer(input, opts = {}) {
     const ids = opts.rules || PROFILES[opts.profile || 'rdfs'] || [];
     const rules = RULES.filter((r) => ids.includes(r.id));
+    const fireRules = rules.filter((r) => r.fire), postRules = rules.filter((r) => r.post);
     const g = new R.Graph();
     for (const t of input.triples) g.add(t.s, t.p, t.o);
     g.prefixes = { ...(input.prefixes || {}) };
@@ -138,37 +139,56 @@
     const why = new Map(), inferred = [], rounds = [], conflicts = [], seenConflict = new Set();
     const max = opts.max || 4000;
     const litRange = new Set();
-    let truncated = false;
+    let truncated = false, round = 0;
     const m = (s, p, o) => g.find(s, p, o).map((i) => g.triples[i]);
-    for (let round = 1; round <= 80; round++) {
-      const pending = new Map();
-      for (const r of rules) {
-        const emit = (s, p, o, prem, tag) => {
-          if (s.t === 'lit') { if (tag === 'range') litRange.add(tkey(s) + ' ' + tkey(o)); return; }
-          if (p.t !== 'iri') return;
-          if (eq(p, SAME) && eq(s, o)) return;
-          const t = { s, p, o };
-          const k = tripleKey(t);
-          if (g.keys.has(k) || pending.has(k)) return;
-          pending.set(k, { t, k, rule: r.id, prem: prem.map(tripleKey) });
-        };
-        const conflict = (c) => {
-          const k = c.kind + tkey(c.prop) + tkey(c.node) + c.values.map(tkey).sort().join();
-          if (!seenConflict.has(k)) { seenConflict.add(k); conflicts.push(c); }
-        };
-        r.fire(m, emit, conflict);
+    const addInferred = (t, k, rule, prem) => {
+      if (g.add(t.s, t.p, t.o) < 0) return false;
+      why.set(k, { rule, premises: prem, round });
+      inferred.push({ ...t, key: k, rule, round });
+      return true;
+    };
+    // c: { kind, key?, premises?: [triples], text?(fmt) } — fp conflicts keep their old shape { prop, node, values }.
+    const conflictFor = (rule) => (c) => {
+      const k = c.key || (c.kind + tkey(c.prop) + tkey(c.node) + c.values.map(tkey).sort().join());
+      if (seenConflict.has(k)) return;
+      seenConflict.add(k);
+      conflicts.push(Object.assign({ rule, premiseKeys: (c.premises || []).map(tripleKey) }, c, { key: k }));
+    };
+    for (let pass = 0; pass < 4; pass++) {
+      for (let r0 = 0; r0 < 80; r0++) {
+        round++;
+        const pending = new Map();
+        for (const r of fireRules) {
+          const emit = (s, p, o, prem, tag) => {
+            if (s.t === 'lit') { if (tag === 'range') litRange.add(tkey(s) + ' ' + tkey(o)); return; }
+            if (p.t !== 'iri') return;
+            if (eq(p, SAME) && eq(s, o)) return;
+            const t = { s, p, o };
+            const k = tripleKey(t);
+            if (g.keys.has(k) || pending.has(k)) return;
+            pending.set(k, { t, k, rule: r.id, prem: prem.map(tripleKey) });
+          };
+          r.fire(m, emit, conflictFor(r.id), opts);
+        }
+        let fresh = 0;
+        for (const x of pending.values()) if (addInferred(x.t, x.k, x.rule, x.prem)) fresh++;
+        rounds.push(fresh);
+        if (!fresh) break;
+        if (g.size > max) { truncated = true; break; }
       }
-      let fresh = 0;
-      for (const x of pending.values()) {
-        if (g.add(x.t.s, x.t.p, x.t.o) < 0) continue;
-        why.set(x.k, { rule: x.rule, premises: x.prem, round });
-        inferred.push({ ...x.t, key: x.k, rule: x.rule, round });
-        fresh++;
+      if (!postRules.length || truncated) break;
+      // Post rules (e.g. OWL class probes) look at the whole closure and may add triples; then the rules run again.
+      round++;
+      let added = 0;
+      for (const r of postRules) {
+        r.post({ graph: g, m, conflicts, opts, ids, infer,
+          add: (s, p, o, prem) => { const t = { s, p, o }; const k = tripleKey(t); if (g.keys.has(k)) return false; const ok = addInferred(t, k, r.id, prem); if (ok) added++; return ok; },
+          conflict: conflictFor(r.id) });
       }
-      rounds.push(fresh);
-      if (!fresh) break;
-      if (g.size > max) { truncated = true; break; }
+      rounds.push(added);
+      if (!added) break;
     }
+    while (rounds.length > 1 && rounds[rounds.length - 1] === 0 && rounds[rounds.length - 2] === 0) rounds.pop();
     return { graph: g, inferred, why, asserted, rounds, conflicts, literalRange: litRange.size, truncated, rules: ids };
   }
 
@@ -201,7 +221,11 @@
     return el;
   };
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const tstr = (t, P) => `${fmt(t.s, P)} ${t.p.v === RDF + 'type' ? 'a' : fmt(t.p, P)} ${fmt(t.o, P)}`;
+  // A blank node that is an OWL class expression is shown in Manchester-style shorthand when owl.js is loaded.
+  const fx = (x, P, G) => (x && G && R.classExpr && (x.t === 'bnode' || (R.isTemp && R.isTemp(x))) ? R.classExpr(G, x, P) || fmt(x, P) : fmt(x, P));
+  const tstr = (t, P, G) => `${fx(t.s, P, G)} ${t.p.v === RDF + 'type' ? 'a' : fmt(t.p, P)} ${fx(t.o, P, G)}`;
+  // Triples that only spell out a class expression (_:r owl:onProperty :p …) are folded into its label.
+  const structural = (t, G) => !!(G && R.isStructural && R.isStructural(G, t));
 
   function codeArea(value, label, readOnly) {
     const ta = h('textarea', { class: 'cy-code', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
@@ -218,36 +242,45 @@
   }
 
   // Expandable "왜?" explanation for one inferred triple.
+  function premiseItem(res, node, P) {
+    const G = res.graph;
+    const li = h('li', {});
+    const line = h('div', { class: 'why-line' }, h('code', {}, tstr(node.t, P, G)), ' ',
+      node.asserted ? h('span', { class: 'tag' }, '주장') : h('span', { class: 'tag good' }, '추론'));
+    li.append(line);
+    if (!node.asserted && node.rule) {
+      const r = RULE[node.rule];
+      const sub = h('ul', { class: 'why-tree' });
+      const open = h('button', { type: 'button', class: 'why-btn' }, '왜?');
+      let shown = false;
+      open.addEventListener('click', () => {
+        shown = !shown;
+        open.textContent = shown ? '접기' : '왜?';
+        sub.innerHTML = '';
+        if (shown) {
+          sub.append(h('li', { class: 'why-rule' }, `규칙 「${r ? r.label : node.rule}」 (${node.round}라운드), 근거:`));
+          visiblePremises(node.premises, G).forEach((p) => sub.append(premiseItem(res, p, P)));
+        }
+      });
+      line.append(' ', open);
+      li.append(sub);
+    }
+    return li;
+  }
+  const visiblePremises = (list, G) => { const v = (list || []).filter((p) => p.t && !structural(p.t, G)); return v.length ? v : (list || []).filter((p) => p.t); };
   function whyView(res, key, P) {
-    const render = (node) => {
-      const li = h('li', {});
-      const line = h('div', { class: 'why-line' }, h('code', {}, tstr(node.t, P)), ' ',
-        node.asserted ? h('span', { class: 'tag' }, '주장') : h('span', { class: 'tag good' }, '추론'));
-      li.append(line);
-      if (!node.asserted && node.rule) {
-        const r = RULE[node.rule];
-        const sub = h('ul', { class: 'why-tree' });
-        const open = h('button', { type: 'button', class: 'why-btn' }, '왜?');
-        let shown = false;
-        open.addEventListener('click', () => {
-          shown = !shown;
-          open.textContent = shown ? '접기' : '왜?';
-          sub.innerHTML = '';
-          if (shown) {
-            sub.append(h('li', { class: 'why-rule' }, `규칙 「${r.label}」 (${node.round}라운드), 근거:`));
-            node.premises.forEach((p) => sub.append(render(p)));
-          }
-        });
-        line.append(' ', open);
-        li.append(sub);
-      }
-      return li;
-    };
     const tree = whyTree(res, key);
     const ul = h('ul', { class: 'why-tree why-root' });
     const r = RULE[tree.rule];
     ul.append(h('li', { class: 'why-rule' }, `규칙 「${r ? r.label : tree.rule}」 (${tree.round}라운드), 근거:`));
-    (tree.premises || []).forEach((p) => ul.append(render(p)));
+    visiblePremises(tree.premises, res.graph).forEach((p) => ul.append(premiseItem(res, p, P)));
+    return ul;
+  }
+  // Premises of a conflict (keys into res.graph), each expandable like an inferred triple.
+  function premiseView(res, keys, P) {
+    const ul = h('ul', { class: 'why-tree why-root' });
+    const nodes = keys.filter((k) => res.graph.keys.has(k)).map((k) => whyTree(res, k));
+    visiblePremises(nodes, res.graph).forEach((p) => ul.append(premiseItem(res, p, P)));
     return ul;
   }
 
@@ -265,7 +298,7 @@
         btn.textContent = on ? '접기' : '왜?';
         if (on && !holder.firstChild) holder.append(whyView(res, x.key, P));
       });
-      t.append(h('tr', {}, h('td', { class: 'infer-t' }, tstr(x, P)), h('td', { class: 'small' }, RULE[x.rule] ? RULE[x.rule].label : x.rule), h('td', {}, btn)), extra);
+      t.append(h('tr', {}, h('td', { class: 'infer-t' }, tstr(x, P, res.graph)), h('td', { class: 'small' }, RULE[x.rule] ? RULE[x.rule].label : x.rule), h('td', {}, btn)), extra);
     }
     const wrap = h('div', { class: 'cy-table-wrap' }, t);
     if (list.length > limit) wrap.append(h('div', { class: 'small' }, `… 처음 ${limit}개만 표시 (전체 ${list.length}개)`));
@@ -283,10 +316,30 @@
     return s;
   }
 
+  function conflictText(c, P, G) {
+    const f = (x) => `<code>${esc(fx(x, P, G))}</code>`;
+    if (c.kind === 'fp') return `${f(c.prop)}는 함수형 속성인데 ${f(c.node)}에 서로 다른 리터럴 값 ${c.values.map(f).join('와 ')}이 있습니다. 두 값이 같은 것(<code>owl:sameAs</code>)이라고 결론 낼 수 없는 데이터 값이므로, OWL에서는 이것이 <b>모순</b>입니다(Module 5).`;
+    return c.text ? c.text(f) : esc(c.kind);
+  }
   function conflictView(res, P) {
     if (!res.conflicts.length) return null;
-    return h('div', { class: 'feedback show bad rdf-warning' }, h('strong', {}, '충돌'),
-      ...res.conflicts.map((c) => h('div', { html: `<code>${esc(fmt(c.prop, P))}</code>는 함수형 속성인데 <code>${esc(fmt(c.node, P))}</code>에 서로 다른 리터럴 값 ${c.values.map((v) => `<code>${esc(fmt(v, P))}</code>`).join('와 ')}이 있습니다. 두 값이 같은 것(<code>owl:sameAs</code>)이라고 결론 낼 수 없는 데이터 값이므로, OWL에서는 이것이 <b>모순</b>입니다(Module 5).` })));
+    const box = h('div', { class: 'feedback show bad rdf-warning' }, h('strong', {}, res.conflicts.length > 1 ? `모순 ${res.conflicts.length}건` : '모순'));
+    for (const c of res.conflicts) {
+      const row = h('div', { class: 'conflict-row' }, h('span', { html: conflictText(c, P, res.graph) }));
+      if (c.premiseKeys && c.premiseKeys.length) {
+        const holder = h('div', { style: 'display:none' });
+        const btn = h('button', { type: 'button', class: 'why-btn' }, '근거');
+        btn.addEventListener('click', () => {
+          const on = holder.style.display === 'none';
+          holder.style.display = on ? '' : 'none';
+          btn.textContent = on ? '접기' : '근거';
+          if (on && !holder.firstChild) holder.append(h('div', { class: 'small' }, `규칙 「${RULE[c.rule] ? RULE[c.rule].label : c.rule}」, 근거:`), premiseView(res, c.premiseKeys, P));
+        });
+        row.append(' ', btn, holder);
+      }
+      box.append(row);
+    }
+    return box;
   }
 
   function parseWith(text, prefixes) {
@@ -302,6 +355,7 @@
   //         graph, note, readOnly, filter(t) for the inferred table, prefixes, tableLimit }
   function InferencePlayground(opts) {
     const profiles = opts.profiles || ['none', 'rdfs', 'rdfsplus'];
+    const RULESET = opts.ruleSet ? RULES.filter((r) => opts.ruleSet.includes(r.profile)) : RULES;
     let profile = opts.profile || profiles[profiles.length - 1];
     const ruleState = new Map(RULES.map((r) => [r.id, true]));
     if (opts.rules) RULES.forEach((r) => ruleState.set(r.id, opts.rules.includes(r.id)));
@@ -321,7 +375,7 @@
     if (opts.ruleToggles) {
       ruleBox = h('details', { class: 'small rdf-prefixes infer-rules', open: opts.rulesOpen || null }, h('summary', {}, '규칙 하나씩 켜고 끄기'));
       const list = h('div', { class: 'infer-rule-list' });
-      for (const r of RULES) {
+      for (const r of RULESET) {
         if (opts.ruleToggles !== true && !opts.ruleToggles.includes(r.id)) continue;
         const cb = h('input', { type: 'checkbox', 'data-r': r.id });
         cb.checked = ruleState.get(r.id);
@@ -370,6 +424,7 @@
       msg.className = 'cy-msg good';
       msg.textContent = summaryText(last, profile) + (last.literalRange ? ` (리터럴 값의 타입 ${last.literalRange}건은 리터럴이 주어가 될 수 없어 트리플로 적지 않았습니다.)` : '');
       const cv = conflictView(last, P); if (cv) conflictHost.append(cv);
+      if (opts.extra) { const x = opts.extra(last, P, profile); if (x) conflictHost.append(x); }
       if (opts.graph !== false) {
         R.renderGraph(graphHost, graphInput, { prefixes: P, fixedQ: opts.pos, keep, w: opts.w, h: opts.h, hideLiterals: opts.hideLiterals, hideTypes: opts.hideTypes,
           hidePredicates: opts.hidePredicates, typeOrder: opts.typeOrder, added: last.inferred.filter((t) => !opts.graphFilter || opts.graphFilter(t)), addedLabel: '(추론된 트리플)' });
@@ -413,7 +468,7 @@
   /* ================================================================ */
   /* Question types                                                    */
   /* ================================================================ */
-  const codeKey = (id) => id && `aop:${document.body.dataset.module}:code:${id}`;
+  const codeKey = (id) => id && `${document.body.dataset.course}:${document.body.dataset.module}:code:${id}`;
   const saveCode = (id, v) => { try { if (id) localStorage.setItem(codeKey(id), v); } catch { /* ignore */ } };
   const loadCode = (id) => { try { return id ? localStorage.getItem(codeKey(id)) : null; } catch { return null; } };
   function feedbackBox() {
@@ -452,7 +507,10 @@
         merged.prefixes = Object.assign({}, base.prefixes, mine.prefixes);
         const inf = infer(merged, { profile: def.profile || 'rdfsplus' });
         if (!firstClosure) firstClosure = inf;
-        results.push({ t, ...R.runTest(inf.graph, t.query, t, {}, merged.prefixes), inf });
+        if (t.consistent != null && !t.query) {
+          const ok = (inf.conflicts.length === 0) === t.consistent;
+          results.push({ t, ok, inf, why: ok ? null : (t.consistent ? `모순이 ${inf.conflicts.length}건 발견되었습니다. 모순이 없어야 합니다.` : '모순이 발견되지 않았습니다. 이 데이터에서는 모순이 드러나야 합니다.') });
+        } else results.push({ t, ...R.runTest(inf.graph, t.query, t, {}, merged.prefixes), inf });
       } catch (e) { results.push({ t, ok: false, why: R.errorText(t.query, e) }); }
     }
     return { results, mine, closure: firstClosure };
@@ -472,8 +530,9 @@
     const inferBox = h('div');
     const fb = feedbackBox();
     const testBody = (t) => h('div', { class: 'small' }, t.data != null ? h('div', {}, '이 테스트의 데이터 (주어진 데이터 대신):', h('pre', {}, h('code', {}, t.data.trim()))) : null,
-      h('pre', {}, h('code', {}, t.query)),
-      h('div', {}, '기대 결과: ', h('code', {}, typeof t.expect === 'boolean' ? String(t.expect) : t.expect.length ? t.expect.map((r) => '[' + r.join(', ') + ']').join(' ') : '(결과 없음)')));
+      t.query ? h('pre', {}, h('code', {}, t.query)) : null,
+      t.query ? h('div', {}, '기대 결과: ', h('code', {}, typeof t.expect === 'boolean' ? String(t.expect) : t.expect.length ? t.expect.map((r) => '[' + r.join(', ') + ']').join(' ') : '(결과 없음)'))
+        : h('div', {}, '기대: ', t.consistent ? '추론 결과에 모순이 없어야 함' : '추론기가 모순을 찾아내야 함'));
     function render(out) {
       testsBox.innerHTML = ''; inferBox.innerHTML = '';
       if (out.error) { testsBox.append(h('div', { class: 'cy-tests-head' }, '테스트를 실행하지 못했습니다')); return false; }
@@ -481,6 +540,7 @@
       testsBox.append(h('div', { class: 'cy-tests-head' }, `테스트 ${pass} / ${out.results.length} 통과`));
       for (const r of out.results) {
         const body = testBody(r.t);
+        if (!r.t.query && r.inf) body.append(h('div', {}, '실제: ', r.inf.conflicts.length ? `모순 ${r.inf.conflicts.length}건` : '모순 없음'));
         if (r.res) {
           const P = r.res.prefixes;
           const act = r.res.kind === 'ask' ? String(r.res.value) : r.res.kind === 'select' ? (r.res.rows.length ? r.res.rows.map((row) => '[' + row.map((x) => (x ? fmt(x, P) : '–')).join(', ') + ']').join(' ') : '(결과 없음)') : '';
@@ -546,7 +606,9 @@
     const P = g.prefixes;
     const only = def.only ? new Set(def.only.map((q) => { const m = /^([^:]*):(.*)$/.exec(q); return P[m[1]] + m[2]; })) : null;
     const target = new R.Graph();
-    for (const t of res.inferred) if (!only || only.has(t.p.v)) target.add(t.s, t.p, t.o);
+    // Triples about unnamed class expressions or temporary witnesses cannot be written by the learner; leave them out.
+    const named = (x) => x.t !== 'bnode' && !(R.isTemp && R.isTemp(x));
+    for (const t of res.inferred) if ((!only || only.has(t.p.v)) && named(t.s) && named(t.o)) target.add(t.s, t.p, t.o);
     target.prefixes = P;
     return { target, res, P };
   }
@@ -611,5 +673,6 @@
     'infer-predict': InferPredict,
   });
 
-  Object.assign(window.Rdf, { infer, whyTree, RULES, RULE, PROFILES, PROFILE_LABEL, InferencePlayground, inferredTable, runInferTests, gradePredict, predictTarget, parseWith });
+  Object.assign(window.Rdf, { infer, whyTree, RULES, RULE, PROFILES, PROFILE_LABEL, InferencePlayground, inferredTable, runInferTests, gradePredict, predictTarget, parseWith,
+    conflictView, conflictText, whyView, premiseView, tstr });
 })();

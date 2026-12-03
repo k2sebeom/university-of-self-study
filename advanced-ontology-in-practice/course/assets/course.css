@@ -1,4 +1,4 @@
-/* Advanced Ontology in Practice — shared course styles */
+/* Course styles (University of Self-Study) — the original lives in templates/course/assets/course.css */
 :root {
   color-scheme: light;
   --bg: #f7f7f5;
@@ -253,6 +253,8 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 /* hub */
 .hub { max-width: 880px; margin: 0 auto; padding: 48px 24px; }
 .hub h1 { font-size: 2rem; margin-bottom: 4px; }
+.hub .back { text-decoration: none; color: inherit; }
+.hub .back:hover { text-decoration: underline; }
 .cards { display: grid; gap: 14px; margin-top: 28px; }
 .card { display: block; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; transition: border-color .15s, transform .15s; }
 a.card:hover { border-color: var(--accent); transform: translateY(-1px); }
@@ -347,3 +349,14 @@ button.why-btn { padding: 1px 8px; font-size: 0.78em; }
 .asserted-list { font-family: var(--mono); font-size: 0.84em; }
 .asserted-list label { display: flex; gap: 6px; align-items: center; margin: 2px 0; cursor: pointer; }
 .asserted-list .stale { color: var(--bad); text-decoration: line-through; }
+
+/* Module 5 — OWL reasoning and SHACL validation */
+.check[data-type="shacl"]::before { content: "⌨ SHACL 과제"; color: var(--accent); }
+.check[data-type="shacl"].solved::before { content: "✓ SHACL 과제 — 해결"; color: var(--good); }
+.owl-report, .shacl-report { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.owl-report-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.owl-list { margin: 4px 0 4px 18px; padding: 0; font-size: 0.88em; }
+.owl-list li { margin: 3px 0; }
+.conflict-row { margin: 4px 0; }
+.shacl-table td { vertical-align: top; }
+.shacl-table td code { white-space: nowrap; }
