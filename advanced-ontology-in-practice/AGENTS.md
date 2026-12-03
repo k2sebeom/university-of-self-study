@@ -34,6 +34,8 @@ SW 2판(2011)은 SHACL(2017) 이전 책이므로 SHACL은 VRDF와 W3C 권고를 
 
 로드 순서: `data.js` → `cypher.js` / `sparql.js` → `infer.js` → `owl.js` → `shacl.js` → `course.js` → `demos.js`. 모듈이 쓰는 것만 넣는다.
 
+스타일: 다섯 엔진의 스타일(놀이터, 결과 표, 테스트 목록, 추론 근거 트리, OWL·SHACL 보고서)은 모두 `ontology.css`에 있고, 모든 모듈 페이지가 `course.css` 다음에 로드한다. 공통 디자인 토큰만 쓴다.
+
 ### Cypher (`cypher.js`)
 
 | type | 필드 | 채점 |

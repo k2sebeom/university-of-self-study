@@ -1,0 +1,95 @@
+/* Advanced Ontology in Practice — styles for this course's engines (cypher.js, sparql.js, infer.js, owl.js, shacl.js).
+ * Loaded after the shared design system (course.css); uses only its tokens. */
+
+/* Practical tasks: same accent header as Course.codeTask checks */
+.check[data-type^="cypher"], .check[data-type^="sparql"], .check[data-type="turtle"], .check[data-type^="infer"], .check[data-type="shacl"] { border-top-color: var(--accent); }
+.check[data-type^="cypher"].solved, .check[data-type^="sparql"].solved, .check[data-type="turtle"].solved, .check[data-type^="infer"].solved, .check[data-type="shacl"].solved { border-top-color: var(--good); }
+
+/* ---------- Cypher playground & tasks ---------- */
+.check[data-type^="cypher"]::before { content: "⌨ Cypher 과제"; color: var(--accent); }
+.check[data-type^="cypher"].solved::before { content: "✓ Cypher 과제 — 해결"; color: var(--good); }
+.cy-pg { margin: 8px 0; }
+.cy-code {
+  display: block; width: 100%; font-family: var(--mono); font-size: 0.86em; line-height: 1.6;
+  background: var(--code-bg); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  padding: 10px 14px; resize: vertical; tab-size: 2; transition: border-color .15s, box-shadow .15s;
+}
+.cy-code:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+.cy-code[readonly] { opacity: .8; }
+.cy-msg { font-size: 0.85em; margin: 6px 0; min-height: 1.2em; font-family: var(--mono); }
+.cy-msg.good { color: var(--good); }
+.cy-msg.bad { color: var(--bad); white-space: pre-wrap; }
+.cy-table-wrap { overflow: auto; max-height: 320px; border: 1px solid var(--border); border-radius: var(--radius-sm); margin: 8px 0; background: var(--surface); }
+.cy-table { font-family: var(--mono); font-size: 0.78em; margin: 0; }
+.cy-table-wrap > .cy-table { border: 0; border-radius: 0; }
+.cy-table th { position: sticky; top: 0; z-index: 1; }
+.cy-table td { white-space: nowrap; }
+.cy-table tr:hover > td { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.cy-graph { margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 8px; background: var(--bg); }
+.cy-svg { overflow-x: auto; }
+.cy-svg svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.cy-legend { flex-wrap: wrap; margin: 2px 0 4px; }
+.cy-empty { font-size: 0.85em; color: var(--text-2); padding: 18px; text-align: center; }
+.cy-examples button { font-size: 0.8em; padding: 4px 10px; font-family: var(--mono); }
+.cy-tests { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 14px 8px; background: var(--surface); }
+.cy-tests-head { font-weight: 700; font-size: 0.88em; margin-bottom: 4px; }
+.cy-test { border-top: 1px dashed var(--border); padding: 4px 0; }
+.cy-test summary { cursor: pointer; font-size: 0.9em; }
+.cy-test.pass summary { color: var(--good); }
+.cy-test.fail summary { color: var(--bad); }
+.cy-test pre { margin: 4px 0; padding: 8px 10px; font-size: 0.95em; }
+
+/* ---------- RDF / SPARQL playground & tasks (assets/sparql.js) ---------- */
+.check[data-type^="sparql"]::before { content: "⌨ SPARQL 과제"; color: var(--accent); }
+.check[data-type^="sparql"].solved::before { content: "✓ SPARQL 과제 — 해결"; color: var(--good); }
+.check[data-type="turtle"]::before { content: "⌨ Turtle 과제"; color: var(--accent); }
+.check[data-type="turtle"].solved::before { content: "✓ Turtle 과제 — 해결"; color: var(--good); }
+.rdf-ask { font-size: 0.92em; margin: 6px 0; }
+.rdf-ask .tag { font-family: var(--mono); font-size: 0.9em; }
+.rdf-warning { margin: 6px 0; font-size: 0.86em; }
+.cy-table td.rdf-lit { color: var(--good); }
+.cy-table td.rdf-bnode { color: var(--warn); }
+.rdf-nt { font-size: 0.78em; max-height: 320px; overflow: auto; white-space: pre; }
+.rdf-tabs { margin: 4px 0 6px; }
+.rdf-tabs button { font-size: 0.8em; padding: 3px 10px; }
+.rdf-prefixes { margin: 2px 0 6px; }
+.rdf-prefixes summary { cursor: pointer; }
+.rdf-prefixes pre { margin: 4px 0; padding: 8px 10px; font-size: 0.95em; }
+.rdf-trace td:last-child { font-family: var(--mono); }
+.lang-tag { display: inline-block; font-size: 0.75em; font-weight: 700; padding: 0 7px; border-radius: 5px; color: var(--accent-ink); margin-right: 6px; }
+.lang-tag.cypher { background: var(--series-1); }
+.lang-tag.sparql { background: var(--series-2); }
+.rdf-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.cy-table.rdf-wrap td { white-space: normal; word-break: break-all; }
+
+/* Module 4 — inference */
+.check[data-type="infer-tests"]::before { content: "⌨ 추론 과제"; color: var(--accent); }
+.check[data-type="infer-tests"].solved::before { content: "✓ 추론 과제 — 해결"; color: var(--good); }
+.check[data-type="infer-predict"]::before { content: "⌨ 추론 예측"; color: var(--accent); }
+.check[data-type="infer-predict"].solved::before { content: "✓ 추론 예측 — 해결"; color: var(--good); }
+.infer-table td.infer-t { font-family: var(--mono); font-size: 0.86em; color: var(--good); font-style: italic; }
+.infer-table td.why-holder { background: var(--surface-2); }
+button.why-btn { padding: 1px 8px; font-size: 0.78em; }
+.why-tree { list-style: none; margin: 4px 0 4px 0; padding-left: 18px; border-left: 2px solid var(--border); font-size: 0.86em; }
+.why-tree.why-root { border-left: 0; padding-left: 4px; }
+.why-tree li { margin: 3px 0; }
+.why-tree .why-rule { color: var(--text-2); font-size: 0.95em; }
+.why-tree code { font-size: 0.95em; }
+.infer-rule-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.infer-rule { align-items: flex-start; }
+.infer-rule code { display: block; white-space: pre; font-size: 0.82em; color: var(--text-2); background: none; padding: 0; }
+.infer-data pre { margin: 4px 0; }
+.asserted-list { font-family: var(--mono); font-size: 0.84em; }
+.asserted-list label { display: flex; gap: 6px; align-items: center; margin: 2px 0; cursor: pointer; }
+.asserted-list .stale { color: var(--bad); text-decoration: line-through; }
+
+/* Module 5 — OWL reasoning and SHACL validation */
+.check[data-type="shacl"]::before { content: "⌨ SHACL 과제"; color: var(--accent); }
+.check[data-type="shacl"].solved::before { content: "✓ SHACL 과제 — 해결"; color: var(--good); }
+.owl-report, .shacl-report { margin: 8px 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.owl-report-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.owl-list { margin: 4px 0 4px 18px; padding: 0; font-size: 0.88em; }
+.owl-list li { margin: 3px 0; }
+.conflict-row { margin: 4px 0; }
+.shacl-table td { vertical-align: top; }
+.shacl-table td code { white-space: nowrap; }

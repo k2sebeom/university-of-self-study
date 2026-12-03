@@ -4,18 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Advanced Ontology in Practice — 인터랙티브 코스</title>
+<script>try { const t = localStorage.getItem('uss:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="stylesheet" href="assets/course.css">
 </head>
-<body data-course="aop">
+<body data-course="aop" data-page="hub">
 <div class="hub">
-  <p class="lesson-kicker"><a class="back" href="../../index.html">← University of Self-Study</a></p>
-  <h1>Advanced Ontology in Practice</h1>
-  <p class="lead">연결된 데이터를 그래프 데이터베이스와 시맨틱 웹의 두 관점에서 처음부터 쌓아 올리는 코스입니다. 각 모듈은 개념 설명, 직접 조작해 보는 실습, 확인 문제, 최종 평가로 이루어집니다.</p>
-  <p class="small">진도와 점수는 이 브라우저(localStorage)에만 저장됩니다.</p>
+  <div class="hub-top"><a class="back" href="../../index.html">← University of Self-Study</a></div>
+  <header class="hub-hero">
+    <span class="lesson-kicker">Interactive Course</span>
+    <h1>Advanced Ontology in Practice</h1>
+    <p class="lead">연결된 데이터를 그래프 데이터베이스와 시맨틱 웹의 두 관점에서 처음부터 쌓아 올리는 코스입니다. 각 모듈은 개념 설명, 직접 조작해 보는 실습, 확인 문제, 최종 평가로 이루어집니다.</p>
+    <div class="hub-stats" id="hub-stats"></div>
+  </header>
   <div class="cards" id="cards"></div>
+  <p class="small hub-foot">진도와 점수는 이 브라우저(localStorage)에만 저장됩니다.</p>
 </div>
 <script>
-const MODULES = [
+/* course.js renders the cards, progress and the "이어서" button. */
+window.COURSE_MODULES = [
   { id: 'm1', n: 1, href: 'module-1/index.html', title: 'Why Ontology? 연결된 데이터와 의미',
     desc: '관계형·NoSQL이 관계에 약한 이유, 모델의 세 가지 역할, 웹의 세 가정(AAA·Open World·Nonunique Naming), 그래프 DB와 시맨틱 웹이 각각 풀려는 문제.' },
   { id: 'm2', n: 2, href: 'module-2/index.html', title: 'Labeled Property Graph & Cypher',
@@ -26,22 +32,7 @@ const MODULES = [
   { id: 'm5', n: 5, href: 'module-5/index.html', title: 'OWL, Validation(SHACL) & Modeling Practice',
     desc: 'someValuesFrom·allValuesFrom·hasValue 제한, 집합 연산과 카디널리티로 클래스 정의하기, 추론기가 찾는 클래스 관계·모순·만족 불가능한 클래스, 열린 세계의 OWL과 닫힌 세계의 SHACL, 모델링 안티패턴, OWL 2 프로파일과 두 가지 모델링 철학.' },
 ];
-const cards = document.getElementById('cards');
-for (const m of MODULES) {
-  const get = (k) => { try { return JSON.parse(localStorage.getItem(`${document.body.dataset.course}:${m.id}:${k}`)); } catch { return null; } };
-  const prog = get('progress'), best = get('quizBest');
-  const el = document.createElement(m.href ? 'a' : 'div');
-  el.className = 'card' + (m.href ? '' : ' locked');
-  if (m.href) el.href = m.href;
-  let meta = '';
-  if (!m.href) meta = '<span class="tag">준비 중</span>';
-  else {
-    meta += prog ? `<span class="tag accent">${prog.done} / ${prog.total} 레슨 완료</span>` : '<span class="tag">시작 전</span>';
-    if (best) meta += `<span class="tag ${best.passed ? 'good' : 'warn'}">최종 평가 ${Math.round(best.pct * 100)}% · ${best.passed ? '통과' : '미통과'}</span>`;
-  }
-  el.innerHTML = `<div class="num">MODULE ${m.n}</div><h2>${m.title}</h2><p>${m.desc}</p><div class="meta">${meta}</div>`;
-  cards.append(el);
-}
 </script>
+<script src="assets/course.js"></script>
 </body>
 </html>
