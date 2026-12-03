@@ -1,27 +1,15 @@
-# Hugo build output (per course)
-**/course/public/
-**/course/resources/_gen/
-**/.hugo_build.lock
+# Reference materials (copyrighted, never commit or publish)
+**/textbooks/
 
-# Logs / OS / editors
+# Private notes: candidate reference materials for a course being planned
+CONTENTS.md
+
+# Test artifacts
+.playwright-mcp/
+__pycache__/
 *.log
+
+# OS / editors
 .DS_Store
 .idea/
 .vscode/
-
-### Hugo ###
-# Generated files by hugo
-/public/
-/resources/_gen/
-/assets/jsconfig.json
-hugo_stats.json
-
-# Executable may be added to repository
-hugo.exe
-hugo.darwin
-hugo.linux
-
-# Temporary lock file while building
-/.hugo_build.lock
-# Textbooks (copyrighted, never commit)
-**/textbooks/

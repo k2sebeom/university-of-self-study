@@ -1,38 +1,27 @@
-# Usage: make new-course SLUG=my-course TITLE="CS101 — My Course"
-SLUG  ?=
-TITLE ?= $(SLUG)
+# Usage: make new-course SLUG=my-course TITLE="My Course" PREFIX=myc
+SLUG   ?=
+TITLE  ?= $(SLUG)
+PREFIX ?=
+PORT   ?= 8000
 
-COURSES := $(patsubst %/SYLLABUS.md,%,$(wildcard */SYLLABUS.md))
-
-.PHONY: help new-course sync-agents
+.PHONY: help new-course serve
 
 help:
-	@echo 'make new-course SLUG=<course-slug> TITLE="<Course Title>"   scaffold a new course'
-	@echo 'make sync-agents                                          copy templates/AGENTS.md into every course'
+	@echo 'make new-course SLUG=<course-slug> TITLE="<Course Title>" PREFIX=<storage-prefix>   scaffold a new course from templates/'
+	@echo 'make serve [PORT=8000]                                                              preview the catalog locally (no cache)'
 
 new-course:
-	@test -n "$(SLUG)" || { echo 'error: SLUG is required, e.g. make new-course SLUG=my-course TITLE="CS101 — My Course"' >&2; exit 1; }
+	@test -n "$(SLUG)" || { echo 'error: SLUG is required, e.g. make new-course SLUG=my-course TITLE="My Course" PREFIX=myc' >&2; exit 1; }
+	@test -n "$(PREFIX)" || { echo 'error: PREFIX (localStorage key prefix, unique per course) is required' >&2; exit 1; }
 	@test ! -e "$(SLUG)" || { echo "error: $(SLUG) already exists" >&2; exit 1; }
-	@mkdir -p $(SLUG)/textbooks $(SLUG)/labs $(SLUG)/course/content
-	@touch $(SLUG)/textbooks/.gitkeep $(SLUG)/labs/.gitkeep
-	@cp templates/AGENTS.md $(SLUG)/AGENTS.md
-	@printf '# %s\n\n## Course description\n\n## Learning outcomes\n\n## Schedule\n' "$(TITLE)" > $(SLUG)/SYLLABUS.md
-	@printf '%s\n' \
-		"baseURL = 'https://example.org/'" \
-		"locale = 'en-us'" \
-		"title = '$(TITLE)'" \
-		"" \
-		"# Shared themes at the repo root: hugo-theme-learn (submodule) + learn-compat (modern-Hugo fixes)" \
-		"theme = ['learn-compat', 'hugo-theme-learn']" \
-		"themesDir = '../../themes'" \
-		"" \
-		"[outputs]" \
-		"  home = ['HTML', 'RSS', 'JSON']   # JSON powers the theme's search" \
-		"" \
-		"[markup.goldmark.renderer]" \
-		"  unsafe = true" > $(SLUG)/course/hugo.toml
-	@printf "+++\ntitle = '%s'\n+++\n\n# %s\n" "$(TITLE)" "$(TITLE)" > $(SLUG)/course/content/_index.md
-	@echo "Created $(SLUG)/. Preview with: cd $(SLUG)/course && hugo server"
+	@! grep -rqs 'data-course="$(PREFIX)"' */course/index.html || { echo "error: PREFIX $(PREFIX) is already used by another course" >&2; exit 1; }
+	@mkdir -p $(SLUG)/textbooks
+	@cp -R templates/course $(SLUG)/course
+	@cp templates/AGENTS.md templates/SYLLABUS.md $(SLUG)/
+	@grep -rl '__COURSE_' $(SLUG) | while read f; do \
+		sed -i.bak -e 's|__COURSE_TITLE__|$(TITLE)|g' -e 's|__COURSE_PREFIX__|$(PREFIX)|g' "$$f" && rm "$$f.bak"; done
+	@echo "Created $(SLUG)/. Next: add reference materials to $(SLUG)/textbooks/, write $(SLUG)/SYLLABUS.md,"
+	@echo "and register the course in COURSES in index.html (status: 'draft'). See AGENTS.md."
 
-sync-agents:
-	@for c in $(COURSES); do cp templates/AGENTS.md $$c/AGENTS.md && echo "synced $$c/AGENTS.md"; done
+serve:
+	@python3 scripts/serve.py $(PORT)

@@ -1,54 +1,44 @@
-# University of Self Study
+# University of Self-Study
 
-A catalog of courses I design and take on my own. Each top-level directory is one course.
+A catalog of courses I design and take on my own. Each course is a set of interactive, browser-only modules (lessons, hands-on demos, instant-feedback checks, and a final quiz graded per learning objective). No build step: everything is plain HTML, CSS and JavaScript, and works from `file://` too.
+
+**Live site:** https://k2sebeom.github.io/university-of-self-study/
 
 ## Courses
 
 | Course | Topics | Status |
 |---|---|---|
-| [CS321 — Advanced Ontology in Practice](advanced-ontology-in-practice/) | RDF, SPARQL, RDFS/OWL, labeled property graphs, Cypher | In progress |
+| [Advanced Ontology in Practice](advanced-ontology-in-practice/course/index.html) | LPG & Cypher, RDF & SPARQL, RDFS inference, OWL, SHACL | 5 / 5 modules |
 
-## Course layout
+## How a course is made
+
+1. Collect reference materials in `<course>/textbooks/` (git-ignored, never published).
+2. Derive `<course>/SYLLABUS.md` from them: modules, learning objectives, keywords.
+3. Build one interactive module per syllabus module under `<course>/course/`. Each course stands alone: a learner who finishes it meets every learning objective without reading the source material.
+
+The full authoring guide is [`AGENTS.md`](AGENTS.md); each course adds its own rules in `<course>/AGENTS.md`.
+
+## Layout
 
 ```
+index.html          course catalog (the GitHub Pages home page)
+AGENTS.md           authoring guide shared by all courses
+templates/          scaffold for a new course (shared engine: templates/course/assets/)
+scripts/serve.py    local preview server
 <course-slug>/
-├── AGENTS.md       # Course writer guide (copied from templates/AGENTS.md)
-├── SYLLABUS.md     # Course overview, schedule, readings, assessment
-├── textbooks/      # Reference PDFs (+ a TOC.md per book with page mappings)
-├── labs/           # Provided code and data for the hands-on blocks, one folder per unit
-├── notes/          # My predictions, results and answers
-├── work/           # My artifacts that grow across units
-└── course/         # Hugo site: one self-contained lecture page per unit
+├── AGENTS.md       course-specific rules
+├── SYLLABUS.md     modules, learning objectives, keywords
+├── textbooks/      reference materials (git-ignored)
+└── course/         the interactive course: index.html, assets/, module-N/
 ```
 
-All courses share the themes in [`themes/`](themes/):
-
-- [`hugo-theme-learn`](https://github.com/matcornic/hugo-theme-learn) — git submodule
-- [`learn-compat`](themes/learn-compat/) — small override layer that makes the archived Learn theme build on current Hugo
-
-## Getting started
+## Usage
 
 ```bash
-git clone --recurse-submodules https://github.com/k2sebeom/university-of-self-study.git
-# already cloned?
-git submodule update --init
+make serve                                                     # preview at http://127.0.0.1:8000/
+make new-course SLUG=my-course TITLE="My Course" PREFIX=myc   # scaffold a new course from templates/
 ```
 
-Preview a course (requires [Hugo extended](https://gohugo.io/installation/)):
+## Publishing
 
-```bash
-cd <course-slug>/course
-hugo server
-```
-
-Start a new course:
-
-```bash
-make new-course SLUG=my-new-course TITLE="CS101 — My New Course"
-```
-
-The course writer guide lives in [`templates/AGENTS.md`](templates/AGENTS.md). Edit it there, then copy it into every course:
-
-```bash
-make sync-agents
-```
+GitHub Pages serves the repository root as is: **Settings → Pages → Deploy from a branch → `main` / `(root)`**. `.nojekyll` turns off Jekyll processing. Use relative links only, since the site lives under `/university-of-self-study/`.
