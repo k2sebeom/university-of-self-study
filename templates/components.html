@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>컴포넌트 카탈로그 — University of Self-Study</title>
+<script>try { const t = localStorage.getItem('uss:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="stylesheet" href="course/assets/course.css">
+<style>
+  /* gallery-only: show markup next to the rendered component */
+  .spec { margin: 1.2em 0 2.4em; }
+  .spec > pre { font-size: 0.78em; max-height: 340px; }
+  .spec-name { font-family: var(--mono); font-size: 0.8em; color: var(--text-3); margin: 2.2em 0 -0.4em; }
+</style>
+</head>
+<!-- Not a course page: a living catalogue of the shared design system (course.css + course.js).
+     Open with `make serve` → http://127.0.0.1:8000/templates/components.html -->
+<body data-course="uss-gallery" data-module="components">
+<button class="menu-btn" type="button">☰ 목차</button>
+<div class="layout">
+<aside class="sidebar">
+  <a class="back" href="../index.html">← 카탈로그</a>
+  <h1>컴포넌트 카탈로그</h1>
+  <p class="sub">모든 코스가 함께 쓰는 스타일과 위젯입니다. 마크업을 복사해 쓰세요.</p>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label"></div>
+  <ol class="toc" id="toc"></ol>
+</aside>
+<main>
+
+<!-- ================================================================ -->
+<section class="lesson" id="intro" data-title="개요">
+  <div class="lesson-kicker">Design System</div>
+  <h2>콘텐츠에 집중하기 위한 공통 부품</h2>
+  <p class="lead">레슨 본문은 HTML 클래스만으로, 실습은 <code>Course.ui</code> 위젯으로, 문항은 <code>data.js</code>의 데이터만으로 만듭니다. 이 페이지가 그 목록이자 동작 예시입니다.</p>
+
+  <table>
+    <tr><th>무엇을</th><th>어디에</th><th>어떻게</th></tr>
+    <tr><td>본문 블록</td><td><code>index.html</code></td><td>클래스만 붙입니다 (<a href="#content">본문 블록</a>)</td></tr>
+    <tr><td>실습</td><td><code>demos.js</code></td><td><code>Course.ui.*</code> 위젯을 조합합니다 (<a href="#widgets">실습 위젯</a>)</td></tr>
+    <tr><td>문항</td><td><code>data.js</code></td><td>타입별 데이터만 씁니다 (<a href="#questions">문항 타입</a>)</td></tr>
+    <tr><td>코스 전용 실기 문항</td><td><code>assets/&lt;engine&gt;.js</code></td><td><code>Course.codeTask</code>에 에디터와 채점기만 넘깁니다 (<a href="#engines">코스 엔진</a>)</td></tr>
+  </table>
+
+  <h3>디자인 토큰</h3>
+  <p>색은 아래 CSS 변수로만 씁니다. 다크 모드(자동·라이트·다크, 사이드바 아래 스위치)가 그대로 동작합니다.</p>
+  <div class="demo" id="demo-tokens">
+    <div class="demo-title">색상 토큰</div>
+    <p class="demo-hint">사이드바 아래의 테마 스위치를 바꿔 보세요.</p>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="content" data-title="본문 블록">
+  <div class="lesson-kicker">HTML only</div>
+  <h2>본문 블록</h2>
+  <p class="lead">JavaScript 없이 클래스만으로 쓰는 블록입니다.</p>
+
+  <p class="spec-name">.callout.key · .think · .pitfall · .ahead · .note · .example</p>
+  <div class="spec">
+    <div class="callout key"><span class="label">핵심</span><p>레슨의 핵심 한 문장.</p></div>
+    <div class="callout think"><span class="label">먼저 생각해 보기</span><p>읽기 전에 떠올려 볼 질문.</p></div>
+    <div class="callout pitfall"><span class="label">오해 주의</span><p>흔한 오해와 그것이 왜 틀렸는지.</p></div>
+    <div class="callout ahead"><span class="label">앞으로</span><p>Module 3에서 더 깊이 다룹니다.</p></div>
+    <div class="callout note"><span class="label">참고</span><p>본문 흐름에서 벗어난 보충 설명이나 단순화했다는 밝힘.</p></div>
+    <div class="callout example"><span class="label">예시</span><p>구체적인 사례 하나.</p></div>
+    <pre data-lang="HTML"><code>&lt;div class="callout pitfall"&gt;
+  &lt;span class="label"&gt;오해 주의&lt;/span&gt;
+  &lt;p&gt;…&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+  </div>
+
+  <p class="spec-name">details.callout — 정리 레슨의 LO 자기 점검</p>
+  <div class="spec">
+    <details class="callout"><summary>LO1. 이 개념을 자기 말로 설명할 수 있나요?</summary><ul><li>답의 요점. <a href="#content">레슨 1</a></li></ul></details>
+  </div>
+
+  <p class="spec-name">dfn + .definition — 용어 정의 (정리 레슨의 .glossary가 자동 수집)</p>
+  <div class="spec">
+    <p>그래프에서 두 노드를 잇는 것을 <dfn title="두 노드를 잇는 연결. 방향이 있을 수 있다">간선</dfn>(edge)이라고 합니다.</p>
+    <div class="definition"><dfn title="노드와 간선으로 이루어진 구조">그래프</dfn> (Graph)<p>노드와 그 사이를 잇는 간선으로 이루어진 구조입니다.</p></div>
+    <pre data-lang="HTML"><code>&lt;dfn title="정리 용어표에 들어갈 한 줄 정의"&gt;간선&lt;/dfn&gt;(edge)
+
+&lt;div class="definition"&gt;&lt;dfn title="…"&gt;그래프&lt;/dfn&gt; (Graph)&lt;p&gt;정의 본문&lt;/p&gt;&lt;/div&gt;
+
+&lt;!-- 정리 레슨 --&gt;
+&lt;div class="glossary"&gt;&lt;/div&gt;</code></pre>
+  </div>
+
+  <p class="spec-name">ol.steps — 절차</p>
+  <div class="spec">
+    <ol class="steps">
+      <li><strong>문제를 정의합니다</strong> 무엇을 알고 싶은지 한 문장으로 씁니다.</li>
+      <li><strong>모델을 만듭니다</strong> 필요한 개념과 관계를 고릅니다.</li>
+      <li><strong>검증합니다</strong> 예시 데이터로 질문에 답할 수 있는지 확인합니다.</li>
+    </ol>
+  </div>
+
+  <p class="spec-name">.compare > .do / .dont (data-label로 제목 변경)</p>
+  <div class="spec">
+    <div class="compare">
+      <div class="do"><p>관계를 명시적인 간선으로 저장합니다.</p></div>
+      <div class="dont"><p>관계를 문자열 속성 안에 숨깁니다.</p></div>
+    </div>
+    <div class="compare">
+      <div class="do" data-label="관계형 모델"><p>조인으로 관계를 계산합니다.</p></div>
+      <div class="dont" data-label="그래프 모델"><p>관계를 그대로 따라갑니다.</p></div>
+    </div>
+  </div>
+
+  <p class="spec-name">.tabs > [data-tab] — 같은 내용의 여러 표현</p>
+  <div class="spec">
+    <div class="tabs">
+      <div data-tab="Cypher"><pre><code>MATCH (a:Person)-[:KNOWS]->(b) RETURN b.name</code></pre></div>
+      <div data-tab="SPARQL"><pre><code>SELECT ?name WHERE { ?a a :Person ; :knows ?b . ?b :name ?name }</code></pre></div>
+      <div data-tab="설명"><p>둘 다 "사람이 아는 사람의 이름"을 찾습니다.</p></div>
+    </div>
+  </div>
+
+  <p class="spec-name">pre[data-lang] · .formula · figure · .grid-2 / .grid-3 · .pane · .browser</p>
+  <div class="spec">
+    <pre data-lang="Python"><code>def greet(name):
+    return f"Hello, {name}!"</code></pre>
+    <div class="formula">P(A | B) = P(B | A) · P(A) / P(B)</div>
+    <div class="grid-2">
+      <div class="pane"><h5>왼쪽</h5>비교 대상 A</div>
+      <div class="pane"><h5>오른쪽</h5>비교 대상 B</div>
+    </div>
+    <figure>
+      <div class="browser" style="max-width:420px"><div class="bar">https://example.org/</div><div class="body">브라우저 모형</div></div>
+      <figcaption>figure + figcaption</figcaption>
+    </figure>
+  </div>
+
+  <p class="spec-name">.tag · kbd · mark · .small</p>
+  <div class="spec">
+    <p><span class="tag">기본</span><span class="tag accent">accent</span><span class="tag good">good</span><span class="tag warn">warn</span><span class="tag bad">bad</span><span class="tag info">info</span> · <kbd>Ctrl</kbd> + <kbd>Enter</kbd> · <mark>강조</mark> · <span class="small">보조 문구</span></p>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="widgets" data-title="실습 위젯">
+  <div class="lesson-kicker">demos.js</div>
+  <h2>실습 위젯 (<code>Course.ui</code>)</h2>
+  <p class="lead">데모는 <code>&lt;div class="demo" id="demo-…"&gt;</code> 틀만 HTML에 두고, 안을 <code>demos.js</code>에서 위젯으로 채웁니다.</p>
+
+  <p class="spec-name">ui.Stepper — 단계별로 진행하는 설명 (알고리즘, 추론 과정)</p>
+  <div class="demo" id="demo-stepper"><div class="demo-title">너비 우선 탐색 한 단계씩</div><p class="demo-hint">다음 ▶ 또는 ▶ 자동으로 방문 순서를 확인하세요.</p></div>
+  <pre data-lang="JS"><code>const g = ui.Graph({ nodes, edges, layout: 'layered' });
+const out = h('div', { class: 'out' });
+const st = ui.Stepper({ steps: labels, onStep: (i) =&gt; { g.highlight({ nodes: visited[i] }); out.innerHTML = … } });
+root.append(st.el, g.el, out);</code></pre>
+
+  <p class="spec-name">ui.Graph — 노드·간선 다이어그램 (layout: auto · force · layered · circle · 좌표 지정)</p>
+  <div class="demo" id="demo-graph"><div class="demo-title">노드를 눌러 이웃 강조하기</div><p class="demo-hint">노드를 누르면 그 노드와 연결된 간선이 강조됩니다. 그룹마다 색과 범례가 자동으로 붙습니다.</p></div>
+  <pre data-lang="JS"><code>ui.Graph({
+  nodes: [{ id: 'a', label: 'Alice', group: 'Person' }, …],   // x, y를 주면 그 자리에 고정
+  edges: [{ from: 'a', to: 'b', label: 'KNOWS' }, …],          // directed: false, dashed: true
+  width: 560, height: 260, onNodeClick: (id) =&gt; …,
+}) → { el, update({ nodes, edges }), highlight({ nodes: [...], edges: [index...] } | null) }</code></pre>
+
+  <p class="spec-name">ui.Segmented · ui.Switch · ui.Range · ui.BarChart</p>
+  <div class="demo" id="demo-controls"><div class="demo-title">조작 → 결과 관찰</div><p class="demo-hint">보기, 스위치, 슬라이더를 바꾸면 막대그래프가 다시 그려집니다. "표로 보기"로 같은 값을 표로 확인할 수 있습니다.</p></div>
+  <pre data-lang="JS"><code>const view = ui.Segmented({ label: '보기', options: [{ value: 'a', label: 'A' }, …], onChange: render });
+const sw = ui.Switch({ label: '정규화', onChange: render });
+const n = ui.Range({ label: '크기', min: 1, max: 10, value: 4, onInput: render });
+const chart = ui.BarChart({ title, categories, series: [{ name, values }] });   // chart.update({ series })</code></pre>
+
+  <p class="spec-name">ui.Table — 결과 표 (머리글 고정, 200행 제한)</p>
+  <div class="demo" id="demo-table"><div class="demo-title">결과 표</div><p class="demo-hint">행에 마우스를 올려 보세요. 셀마다 클래스나 HTML을 지정할 수 있습니다.</p></div>
+  <pre data-lang="JS"><code>ui.Table({ columns: ['이름', '나이'], rows: [['Alice', 31]], cell: (v, r, c) =&gt; c === 1 ? { text: v, class: 'num' } : v })</code></pre>
+
+  <p class="spec-name">ui.JsRunner · ui.CodeEditor · ui.Console</p>
+  <div class="demo" id="demo-js"><div class="demo-title">JavaScript 놀이터</div><p class="demo-hint">코드를 고치고 Ctrl/⌘ + Enter로 실행하세요. Tab은 들여쓰기, Esc 다음 Tab은 편집기 밖으로 이동합니다.</p></div>
+  <pre data-lang="JS"><code>ui.JsRunner({ code: 'console.log(1 + 1)' })
+ui.CodeEditor({ value, lang: 'SQL', onRun: (code) =&gt; …, onChange })   // el에서 'edit' 이벤트 발생</code></pre>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="questions" data-title="문항 타입">
+  <div class="lesson-kicker">data.js</div>
+  <h2>문항 타입</h2>
+  <p class="lead">확인 문제와 최종 평가에 모두 씁니다. 모든 타입이 오답 → 정답 흐름과 "다시 풀기"를 지원합니다.</p>
+
+  <p class="spec-name">single</p>
+  <div class="check" data-check="g-single"></div>
+  <p class="spec-name">multi</p>
+  <div class="check" data-check="g-multi"></div>
+  <p class="spec-name">match</p>
+  <div class="check" data-check="g-match"></div>
+  <p class="spec-name">order — 순서 맞추기 (확인 문제에서도 항상 섞여 나옴, 최종 평가는 제자리 항목 비율만큼 부분 점수)</p>
+  <div class="check" data-check="g-order"></div>
+  <p class="spec-name">text — 단답형 (answer 목록, accept 정규식, numeric 허용 오차, fb로 흔한 오답 안내)</p>
+  <div class="check" data-check="g-text"></div>
+  <p class="spec-name">js — JavaScript 실기 (tests의 expr 결과를 expect와 비교)</p>
+  <div class="check" data-check="g-js"></div>
+
+  <pre data-lang="data.js"><code>'c2-order': { type: 'order', q, items: ['첫째', '둘째', '셋째'], explain },
+'c2-text':  { type: 'text', q, answer: ['O(n log n)', 'n log n'], fb: [{ re: '^O\\(n\\)$', msg: '…' }], explain },
+'c2-num':   { type: 'text', q, numeric: { value: 3.14, tol: 0.01 }, explain },
+'c2-js':    { type: 'js', q, starter, solution, tests: [{ name, expr: 'sum([1,2])', expect: 3 }], hint, explain },</code></pre>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="engines" data-title="코스 엔진 만들기">
+  <div class="lesson-kicker">assets/&lt;engine&gt;.js</div>
+  <h2>코스 전용 실기 문항 만들기</h2>
+  <p class="lead">질의 언어, 정규식, 시뮬레이터처럼 코스마다 다른 실기 문항은 <code>Course.codeTask</code>로 만듭니다. 저장·채점 버튼·힌트·모범 답안·최종 평가 동작은 엔진이 맡고, 코스는 실행과 채점만 씁니다.</p>
+  <pre data-lang="assets/regex.js"><code>(function () {
+  'use strict';
+  // course.js보다 먼저 로드되므로 window.Course는 팩토리 안에서(나중에) 씁니다.
+  window.COURSE_QUESTION_TYPES = Object.assign(window.COURSE_QUESTION_TYPES || {}, {
+    regex: (def, ctx) =&gt; window.Course.codeTask(def, ctx, {
+      lang: 'RegExp',
+      tests: def.cases,                                   // [{ name, input, match }]
+      describe: (t) =&gt; `입력 &lt;code&gt;${Course.esc(t.input)}&lt;/code&gt; → ${t.match ? '일치' : '불일치'}`,
+      grade(code) {
+        let re; try { re = new RegExp(code.trim()); } catch (e) { return { ok: false, why: e.message }; }
+        const results = def.cases.map((t) =&gt; ({ ok: re.test(t.input) === t.match }));
+        return { ok: results.every((r) =&gt; r.ok), results };
+      },
+    }),
+  });
+})();</code></pre>
+  <p>확인 문제 머리글(예: "⌨ 정규식 과제")은 팩토리에 <code>taskLabel</code>을 붙여 지정합니다: <code>COURSE_QUESTION_TYPES.regex.taskLabel = '정규식 과제'</code>.</p>
+  <div class="check" data-check="g-regex"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="summary" data-title="정리 · 용어표">
+  <div class="lesson-kicker">정리</div>
+  <h2>용어표 자동 생성</h2>
+  <p>이 페이지의 <code>&lt;dfn title&gt;</code>에서 만들어진 표입니다.</p>
+  <div class="glossary"></div>
+</section>
+
+<!-- ================================================================ -->
+<section class="lesson" id="quiz" data-title="최종 평가">
+  <div class="lesson-kicker">최종 평가</div>
+  <h2>최종 평가 화면</h2>
+  <div id="final-quiz"></div>
+</section>
+
+</main>
+</div>
+<script>
+window.MODULE_DATA = {
+  checks: {
+    'g-single': { type: 'single', q: '실습 데모의 색은 어떻게 지정해야 다크 모드에서도 맞게 보일까요?',
+      options: ['hex 값을 직접 쓴다', '<code>var(--accent)</code> 같은 CSS 변수를 쓴다', 'SVG presentation 속성에 <code>var()</code>를 쓴다'], answer: 1,
+      fb: ['hex는 테마가 바뀌어도 그대로라 다크 모드에서 대비가 깨집니다.', null, 'presentation 속성(<code>fill="var(--x)"</code>)에서는 <code>var()</code>가 동작하지 않습니다. <code>style</code>로 지정하세요.'],
+      explain: '토큰이 테마마다 값을 바꾸므로 변수만 쓰면 됩니다.' },
+    'g-multi': { type: 'multi', q: '<code>file://</code>로 열어도 동작하려면 피해야 하는 것을 모두 고르세요.',
+      options: ['<code>fetch</code>', 'ES 모듈', '인라인 <code>&lt;script&gt;</code>', '외부 CDN'], answer: [0, 1, 3], explain: '인라인 스크립트와 상대 경로 <code>&lt;script src&gt;</code>는 괜찮습니다.' },
+    'g-match': { type: 'match', q: '각 내용을 어디에 쓰는지 고르세요.', categories: ['index.html', 'data.js', 'demos.js'],
+      items: [{ t: '레슨 본문과 콜아웃', a: 0 }, { t: '확인 문제와 최종 평가', a: 1 }, { t: '실습 위젯 조립', a: 2 }], explain: '본문·문항·실습을 파일로 나눕니다.' },
+    'g-order': { type: 'order', q: '모듈 하나를 만드는 순서대로 놓으세요.',
+      items: ['읽기 범위를 전부 읽는다', 'LO와 키워드를 레슨에 배치한다', '<code>index.html</code>을 쓴다', '<code>data.js</code>와 <code>demos.js</code>를 쓴다', '검증한다'], explain: '계획 없이 쓰기 시작하면 LO가 빠지기 쉽습니다.' },
+    'g-text': { type: 'text', q: '최종 평가의 전체 통과 기준은 몇 %인가요? (숫자만)', numeric: { value: 80, tol: 0 },
+      fb: [{ re: '^75', msg: '75%는 학습 목표별 기준입니다. 전체 기준은 따로 있습니다.' }], explain: '전체 80% 이상, 그리고 모든 LO에서 75% 이상이어야 통과입니다.' },
+    'g-js': { type: 'js', q: '배열의 합을 돌려주는 함수 <code>sum(xs)</code>를 작성하세요.',
+      starter: 'function sum(xs) {\n  // TODO\n}', solution: 'function sum(xs) {\n  return xs.reduce((a, b) => a + b, 0);\n}',
+      tests: [{ name: '두 수', expr: 'sum([1, 2])', expect: 3 }, { name: '빈 배열', expr: 'sum([])', expect: 0 }, { name: '음수', expr: 'sum([5, -7, 2])', expect: 0 }],
+      hint: '<code>reduce</code>의 초깃값을 0으로 주면 빈 배열도 처리됩니다.', explain: '<code>reduce</code>는 배열을 값 하나로 접습니다.' },
+    'g-regex': { type: 'regex', q: '네 자리 연도(예: 2024)에만 정확히 일치하는 정규식을 쓰세요.', starter: '\\d+', solution: '^\\d{4}$',
+      cases: [{ name: '2024', input: '2024', match: true }, { name: '24', input: '24', match: false }, { name: '20245', input: '20245', match: false }, { name: 'abcd', input: 'abcd', match: false }],
+      hint: '처음과 끝을 <code>^</code>와 <code>$</code>로 고정하세요.', explain: '<code>^\\d{4}$</code>는 문자열 전체가 숫자 네 개일 때만 일치합니다.' },
+  },
+  quiz: {
+    intro: '<p>문항 카드, 하단 제출 막대, LO별 결과 화면을 보여 주는 예시입니다.</p>',
+    passScore: 0.8, loPassScore: 0.75,
+    passMessage: '<strong>통과했습니다.</strong>', failMessage: '<strong>아직 통과 기준에 이르지 못했습니다.</strong>',
+    objectives: { LO1: { short: 'LO1 · 토큰', text: '색상 토큰을 쓴다', review: 'intro' }, LO2: { short: 'LO2 · 문항', text: '문항 타입을 고른다', review: 'questions' } },
+    questions: [
+      { lo: 'LO1', type: 'single', q: '다크 모드에서 강조색 위 글자색으로 알맞은 토큰은?', options: ['<code>--accent-ink</code>', '<code>#fff</code>', '<code>--text</code>'], answer: 0, explain: '다크 모드의 강조색은 밝아서 흰 글자 대비가 낮습니다.' },
+      { lo: 'LO2', type: 'order', q: '작은 수부터 놓으세요.', items: ['1', '2', '3', '4'], explain: '오름차순.' },
+      { lo: 'LO2', type: 'text', q: '"작성한다" LO를 평가할 때 반드시 넣는 문항의 종류는? (두 글자)', answer: ['실기'], explain: '객관식만으로는 작성 능력을 측정할 수 없습니다.' },
+    ],
+  },
+};
+</script>
+<script>
+/* A tiny course engine, as a course would ship in assets/regex.js (loaded before course.js). */
+(function () {
+  'use strict';
+  window.COURSE_QUESTION_TYPES = Object.assign(window.COURSE_QUESTION_TYPES || {}, {
+    regex: (def, ctx) => window.Course.codeTask(def, ctx, {
+      lang: 'RegExp',
+      tests: def.cases,
+      describe: (t) => `입력 <code>${window.Course.esc(t.input)}</code> → ${t.match ? '일치해야 함' : '일치하면 안 됨'}`,
+      grade(code) {
+        let re;
+        try { re = new RegExp(code.trim()); } catch (e) { return { ok: false, why: '정규식 오류: ' + e.message }; }
+        const results = def.cases.map((t) => { const got = re.test(t.input); return { ok: got === t.match, why: got === t.match ? '' : (got ? '일치했지만 불일치해야 합니다.' : '일치하지 않았습니다.') }; });
+        return { ok: results.every((r) => r.ok), results };
+      },
+    }),
+  });
+  window.COURSE_QUESTION_TYPES.regex.taskLabel = '정규식 과제';
+})();
+</script>
+<script src="course/assets/course.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { h, ui } = window.Course;
+  const $ = (id) => document.getElementById(id);
+
+  (function tokens() {
+    const root = $('demo-tokens'); if (!root) return;
+    const names = ['bg', 'surface', 'surface-2', 'border', 'text', 'text-2', 'accent', 'accent-soft', 'good', 'good-soft', 'warn', 'warn-soft', 'bad', 'bad-soft', 'info', 'info-soft',
+      'series-1', 'series-2', 'series-3', 'series-4', 'series-5', 'series-6', 'series-7', 'series-8'];
+    root.append(h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px' },
+      ...names.map((n) => h('div', { style: 'border:1px solid var(--border);border-radius:9px;overflow:hidden;font-size:.76em;background:var(--surface)' },
+        h('div', { style: `height:34px;background:var(--${n})` }), h('div', { style: 'padding:3px 8px;font-family:var(--mono)' }, '--' + n)))));
+  })();
+
+  (function stepper() {
+    const root = $('demo-stepper'); if (!root) return;
+    const nodes = ['A', 'B', 'C', 'D', 'E', 'F'].map((id) => ({ id }));
+    const edges = [['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'E'], ['D', 'F'], ['E', 'F']].map(([from, to]) => ({ from, to }));
+    const order = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const g = ui.Graph({ nodes, edges, width: 520, height: 220, layout: 'layered', ariaLabel: 'BFS 예시 그래프' });
+    const out = h('div', { class: 'out' });
+    const labels = ['시작 전', ...order.map((x) => `${x} 방문`)];
+    const st = ui.Stepper({
+      steps: labels,
+      onStep: (i) => {
+        const seen = order.slice(0, i);
+        g.highlight(i ? { nodes: seen, edges: edges.map((e, k) => (seen.includes(e.from) && seen.includes(e.to) ? k : -1)).filter((k) => k >= 0) } : null);
+        out.innerHTML = i ? `방문 순서: <strong>${seen.join(' → ')}</strong>. 시작점에서 가까운 노드부터 방문합니다.` : 'A에서 시작합니다. <strong>다음 ▶</strong>을 누르세요.';
+      },
+    });
+    root.append(st.el, g.el, out);
+  })();
+
+  (function graph() {
+    const root = $('demo-graph'); if (!root) return;
+    const nodes = [
+      { id: 'alice', label: 'Alice', group: 'Person' }, { id: 'bob', label: 'Bob', group: 'Person' }, { id: 'carol', label: '캐럴', group: 'Person' },
+      { id: 'acme', label: 'Acme', group: 'Company', shape: 'circle' }, { id: 'seoul', label: '서울', group: 'City', shape: 'circle' },
+    ];
+    const edges = [
+      { from: 'alice', to: 'bob', label: 'KNOWS' }, { from: 'bob', to: 'alice', label: 'KNOWS' }, { from: 'bob', to: 'carol', label: 'KNOWS' },
+      { from: 'alice', to: 'acme', label: 'WORKS_AT' }, { from: 'carol', to: 'acme', label: 'WORKS_AT', dashed: true }, { from: 'acme', to: 'seoul', label: 'IN' },
+      { from: 'carol', to: 'carol', label: 'SELF' },
+    ];
+    const out = h('div', { class: 'out' }, '노드를 눌러 보세요.');
+    let cur = null;
+    const g = ui.Graph({
+      nodes, edges, width: 560, height: 280, ariaLabel: '예시 그래프',
+      onNodeClick: (id) => {
+        cur = cur === id ? null : id;
+        if (!cur) { g.highlight(null); out.textContent = '강조를 해제했습니다.'; return; }
+        const es = edges.map((e, k) => (e.from === id || e.to === id ? k : -1)).filter((k) => k >= 0);
+        const ns = [id, ...es.flatMap((k) => [edges[k].from, edges[k].to])];
+        g.highlight({ nodes: ns, edges: es });
+        out.innerHTML = `<strong>${nodes.find((n) => n.id === id).label}</strong>에 연결된 간선 ${es.length}개를 강조했습니다.`;
+      },
+    });
+    root.append(g.el, out, h('div', { class: 'btn-row' }, h('button', { type: 'button', onclick: () => { cur = null; g.highlight(null); out.textContent = '노드를 눌러 보세요.'; } }, '초기화')));
+  })();
+
+  (function controls() {
+    const root = $('demo-controls'); if (!root) return;
+    const cats = ['1월', '2월', '3월', '4월'];
+    const data = { a: [12, 18, 9, 22], b: [7, 11, 15, 10] };
+    const chart = ui.BarChart({ title: '월별 방문 수', categories: cats, series: [] });
+    const out = h('div', { class: 'out' });
+    const render = () => {
+      const scale = size.value;
+      const series = (view.value === 'both' ? ['a', 'b'] : [view.value]).map((k) => {
+        let vals = data[k].map((v) => v * scale);
+        if (norm.checked) { const t = vals.reduce((x, y) => x + y, 0); vals = vals.map((v) => Math.round((1000 * v) / t) / 10); }
+        return { name: k === 'a' ? '사이트 A' : '사이트 B', values: vals, color: k === 'a' ? 'var(--series-1)' : 'var(--series-2)' };
+      });
+      chart.update({ series, unit: norm.checked ? '%' : '' });
+      out.innerHTML = norm.checked ? '정규화하면 배율과 상관없이 같은 모양이 됩니다. 비율만 비교할 때 유용합니다.' : `배율 ×${scale}. 막대 길이는 값에 비례합니다.`;
+    };
+    const view = ui.Segmented({ label: '보기', options: [{ value: 'a', label: '사이트 A' }, { value: 'b', label: '사이트 B' }, { value: 'both', label: '둘 다' }], value: 'both', onChange: render });
+    const norm = ui.Switch({ label: '비율(%)로 정규화', onChange: render });
+    const size = ui.Range({ label: '배율', min: 1, max: 5, value: 1, format: (v) => '×' + v, onInput: render });
+    const reset = h('button', { type: 'button', onclick: () => { view.set('both'); norm.checked = false; size.value = 1; render(); } }, '초기화');
+    root.append(h('div', { class: 'btn-row' }, view.el, norm.el), size.el, chart.el, out, h('div', { class: 'btn-row' }, reset));
+    render();
+  })();
+
+  (function table() {
+    const root = $('demo-table'); if (!root) return;
+    root.append(ui.Table({
+      columns: ['이름', '역할', '상태'],
+      rows: [['Alice', 'primary', 'ok'], ['Bob', 'replica', 'lagging'], ['Carol', 'replica', 'ok']],
+      cell: (v, r, c) => (c === 2 ? h('td', {}, h('span', { class: 'tag ' + (v === 'ok' ? 'good' : 'warn') }, v)) : v),
+    }));
+  })();
+
+  (function js() {
+    const root = $('demo-js'); if (!root) return;
+    root.append(ui.JsRunner({ code: 'const xs = [3, 1, 2];\nconsole.log(xs.sort());\nconsole.log({ max: Math.max(...xs) });' }).el);
+  })();
+})();
+</script>
+</body>
+</html>

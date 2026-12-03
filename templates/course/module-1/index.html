@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Module 1 — TODO 제목</title>
+<script>try { const t = localStorage.getItem('uss:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="stylesheet" href="../assets/course.css">
+<!-- Course-specific styles go here, after course.css: <link rel="stylesheet" href="../assets/<engine>.css"> -->
 </head>
 <body data-course="__COURSE_PREFIX__" data-module="m1">
 <button class="menu-btn" type="button">☰ 목차</button>
@@ -50,7 +52,7 @@
   <h2>TODO 레슨 제목</h2>
   <p class="lead">TODO: 한두 문장 도입.</p>
 
-  <p>TODO: 개념 설명.</p>
+  <p>TODO: 개념 설명. 용어는 처음 나올 때 <dfn title="TODO: 정리 레슨 용어표에 들어갈 한 줄 정의">TODO 용어</dfn>(English Term)처럼 씁니다.</p>
 
   <div class="demo" id="demo-example">
     <div class="demo-title">TODO 실습 제목</div>
@@ -75,10 +77,8 @@
   </details>
 
   <h3>핵심 용어</h3>
-  <table>
-    <tr><th>용어</th><th>한 줄 정의</th></tr>
-    <tr><td>TODO</td><td>TODO</td></tr>
-  </table>
+  <!-- 본문의 <dfn title="…">에서 자동으로 만들어집니다. 직접 쓰려면 <table>로 바꿉니다. -->
+  <div class="glossary"></div>
 </section>
 
 <!-- ================================================================ -->

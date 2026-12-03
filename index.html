@@ -4,47 +4,75 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>University of Self-Study</title>
+<script>try { const t = localStorage.getItem('uss:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <style>
+/* Catalog page. Tokens mirror templates/course/assets/course.css (the shared design system). */
 :root {
   color-scheme: light;
-  --bg: #f7f7f5; --surface: #ffffff; --border: #e2e2dc; --text: #1c1c1a; --text-2: #5f5f5a;
-  --accent: #3b5bdb; --accent-soft: #e8edff; --good: #1f8a3b; --good-soft: #e6f5ea; --warn: #b26a00; --warn-soft: #fff4df;
-  --font: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+  --bg: #f5f6fa; --surface: #ffffff; --surface-2: #f0f2f7; --surface-3: #e6e9f1; --border: #e1e4ec;
+  --text: #151a28; --text-2: #586074; --text-3: #868d9e;
+  --accent: #4b58d6; --accent-soft: #eceefd; --good: #18804a; --good-soft: #e3f4ea; --warn: #9e5a00; --warn-soft: #fff2dc; --series-3: #00b894;
+  --shadow-sm: 0 1px 2px rgba(20, 26, 45, .05); --shadow-lg: 0 2px 6px rgba(20, 26, 45, .06), 0 16px 40px rgba(20, 26, 45, .10);
+  --font: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1017; --surface: #151922; --surface-2: #1c212d; --surface-3: #252b39; --border: #272d3b;
+  --text: #e6e8ee; --text-2: #a3aaba; --text-3: #727a8c;
+  --accent: #8d98ff; --accent-soft: #222747; --good: #4cc38a; --good-soft: #13291e; --warn: #f0b44c; --warn-soft: #31260f; --series-3: #00a888;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3); --shadow-lg: 0 2px 6px rgba(0, 0, 0, .35), 0 16px 40px rgba(0, 0, 0, .4);
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --bg: #141413; --surface: #1d1d1b; --border: #34342f; --text: #ececea; --text-2: #a3a39c;
-    --accent: #8ea4ff; --accent-soft: #252c4a; --good: #5cc477; --good-soft: #1b3323; --warn: #f0b24a; --warn-soft: #3a2d14;
+    --bg: #0d1017; --surface: #151922; --surface-2: #1c212d; --surface-3: #252b39; --border: #272d3b;
+    --text: #e6e8ee; --text-2: #a3aaba; --text-3: #727a8c;
+    --accent: #8d98ff; --accent-soft: #222747; --good: #4cc38a; --good-soft: #13291e; --warn: #f0b44c; --warn-soft: #31260f; --series-3: #00a888;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3); --shadow-lg: 0 2px 6px rgba(0, 0, 0, .35), 0 16px 40px rgba(0, 0, 0, .4);
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.7; word-break: keep-all; }
-.wrap { max-width: 880px; margin: 0 auto; padding: 56px 24px; }
-.kicker { font-size: 0.82em; letter-spacing: .04em; color: var(--accent); font-weight: 700; text-transform: uppercase; margin: 0; }
-h1 { font-size: 2.1rem; margin: 4px 0 8px; }
-.lead { color: var(--text-2); font-size: 1.05em; margin: 0; }
-.small { color: var(--text-2); font-size: 0.85em; }
-.cards { display: grid; gap: 14px; margin-top: 32px; }
-.card { display: block; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; transition: border-color .15s, transform .15s; }
-a.card:hover { border-color: var(--accent); transform: translateY(-1px); }
+body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.7; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 64px 24px 80px; }
+header {
+  border-radius: 22px; padding: 44px 40px 38px; margin-bottom: 28px; border: 1px solid var(--border);
+  background:
+    radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--series-3) 18%, transparent) 0%, transparent 55%),
+    radial-gradient(120% 160% at 0% 100%, color-mix(in srgb, var(--accent) 24%, transparent) 0%, transparent 60%),
+    var(--surface);
+}
+.kicker { display: inline-block; font-size: 0.76em; letter-spacing: .06em; color: var(--accent); font-weight: 750; text-transform: uppercase; background: var(--accent-soft); padding: 3px 10px; border-radius: 99px; margin: 0; }
+h1 { font-size: 2.5rem; margin: 12px 0 10px; letter-spacing: -0.035em; line-height: 1.15; }
+.lead { color: var(--text-2); font-size: 1.08em; margin: 0; max-width: 680px; }
+.small { color: var(--text-2); font-size: 0.84em; }
+.cards { display: grid; gap: 14px; }
+.card {
+  display: block; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  padding: 22px 24px; box-shadow: var(--shadow-sm); transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+a.card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .card.draft { opacity: .7; }
-.card h2 { font-size: 1.2rem; margin: 0 0 6px; }
+.card h2 { font-size: 1.25rem; margin: 0 0 6px; letter-spacing: -0.015em; }
 .card p { margin: 0; color: var(--text-2); font-size: 0.94em; }
-.meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.tag { display: inline-block; font-size: 0.78em; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); color: var(--text-2); }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.bar { flex: 0 1 200px; height: 5px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--good); border-radius: 99px; }
+.tag { display: inline-block; font-size: 0.76em; font-weight: 600; padding: 1px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); }
 .tag.accent { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
 .tag.good { background: var(--good-soft); border-color: transparent; color: var(--good); }
 .tag.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+footer { margin-top: 28px; text-align: center; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <p class="kicker">Course Catalog</p>
-  <h1>University of Self-Study</h1>
-  <p class="lead">스스로 설계하고 스스로 듣는 코스 모음입니다. 각 코스는 브라우저에서 바로 돌아가는 인터랙티브 모듈로 이루어지며, 모듈마다 실습과 확인 문제, 학습 목표별로 채점하는 최종 평가가 있습니다.</p>
-  <p class="small">진도와 점수는 이 브라우저(localStorage)에만 저장됩니다.</p>
+  <header>
+    <p class="kicker">Course Catalog</p>
+    <h1>University of Self-Study</h1>
+    <p class="lead">스스로 설계하고 스스로 듣는 코스 모음입니다. 각 코스는 브라우저에서 바로 돌아가는 인터랙티브 모듈로 이루어지며, 모듈마다 실습과 확인 문제, 학습 목표별로 채점하는 최종 평가가 있습니다.</p>
+  </header>
   <div class="cards" id="cards"></div>
+  <footer class="small">진도와 점수는 이 브라우저(localStorage)에만 저장됩니다.</footer>
 </div>
 <script>
 /* One entry per course. slug = directory name; prefix = the course's <body data-course>; modules = number of modules in its SYLLABUS.md.
@@ -68,7 +96,7 @@ for (const c of COURSES) {
   }
   let meta = `<span class="tag">모듈 ${c.modules}개</span>`;
   if (!live) meta += '<span class="tag warn">준비 중</span>';
-  else if (passed) meta += `<span class="tag ${passed === c.modules ? 'good' : 'accent'}">${passed} / ${c.modules} 모듈 통과</span>`;
+  else if (passed) meta += `<div class="bar"><i style="width:${(100 * passed) / c.modules}%"></i></div><span class="tag ${passed === c.modules ? 'good' : 'accent'}">${passed} / ${c.modules} 모듈 통과</span>`;
   else if (started) meta += `<span class="tag accent">진행 중</span>`;
   el.innerHTML = `<h2>${c.title}</h2><p>${c.desc}</p><div class="meta">${meta}</div>`;
   cards.append(el);

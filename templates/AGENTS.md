@@ -17,7 +17,7 @@
 
 ## 코스 전용 엔진
 
-`course/assets/`에 이 코스만 쓰는 엔진(놀이터, 확장 문항 타입)을 더하면, 파일·공개 API·문항 타입 필드·채점 방식을 여기에 적는다.
+먼저 공통 엔진(`course.js`의 `Course.ui` 위젯, 문항 타입 `single`·`multi`·`match`·`order`·`text`·`js`, `Course.codeTask`)으로 충분한지 본다(`templates/components.html`). 맞는 것이 없으면 디자인 토큰을 지켜 직접 만들어도 된다(루트 `AGENTS.md`의 "공통 요소와 직접 만든 요소"). 여러 모듈에서 쓰는 것은 `course/assets/`에 이 코스만 쓰는 엔진(`<engine>.js`, 스타일은 `<engine>.css`)으로 두고, 파일·공개 API·문항 타입 필드·채점 방식·로드 순서를 여기에 적는다.
 
 ## 코스 전용 주의 사항
 

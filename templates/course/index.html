@@ -4,37 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__COURSE_TITLE__ — 인터랙티브 코스</title>
+<script>try { const t = localStorage.getItem('uss:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="stylesheet" href="assets/course.css">
 </head>
-<body data-course="__COURSE_PREFIX__">
+<body data-course="__COURSE_PREFIX__" data-page="hub">
 <div class="hub">
-  <p class="lesson-kicker"><a class="back" href="../../index.html">← University of Self-Study</a></p>
-  <h1>__COURSE_TITLE__</h1>
-  <p class="lead">TODO: 이 코스가 무엇을 다루고, 마치면 무엇을 할 수 있는지 한두 문장으로 씁니다. 각 모듈은 개념 설명, 직접 조작해 보는 실습, 확인 문제, 최종 평가로 이루어집니다.</p>
-  <p class="small">진도와 점수는 이 브라우저(localStorage)에만 저장됩니다.</p>
+  <div class="hub-top"><a class="back" href="../../index.html">← University of Self-Study</a></div>
+  <header class="hub-hero">
+    <span class="lesson-kicker">Interactive Course</span>
+    <h1>__COURSE_TITLE__</h1>
+    <p class="lead">TODO: 이 코스가 무엇을 다루고, 마치면 무엇을 할 수 있는지 한두 문장으로 씁니다. 각 모듈은 개념 설명, 직접 조작해 보는 실습, 확인 문제, 최종 평가로 이루어집니다.</p>
+    <div class="hub-stats" id="hub-stats"></div>
+  </header>
   <div class="cards" id="cards"></div>
+  <p class="small hub-foot">진도와 점수는 이 브라우저(localStorage)에만 저장됩니다.</p>
 </div>
 <script>
-/* One entry per SYLLABUS.md module. Leave out `href` until the module is written: the card shows as "준비 중". */
-const MODULES = [
+/* One entry per SYLLABUS.md module. Leave out `href` until the module is written: the card shows as "준비 중".
+ * course.js renders the cards, progress and the "이어서" button. */
+window.COURSE_MODULES = [
   { id: 'm1', n: 1, href: 'module-1/index.html', title: 'TODO: Module 1 제목', desc: 'TODO: 이 모듈에서 다루는 내용 한두 줄.' },
 ];
-const cards = document.getElementById('cards');
-for (const m of MODULES) {
-  const get = (k) => { try { return JSON.parse(localStorage.getItem(`${document.body.dataset.course}:${m.id}:${k}`)); } catch { return null; } };
-  const prog = get('progress'), best = get('quizBest');
-  const el = document.createElement(m.href ? 'a' : 'div');
-  el.className = 'card' + (m.href ? '' : ' locked');
-  if (m.href) el.href = m.href;
-  let meta = '';
-  if (!m.href) meta = '<span class="tag">준비 중</span>';
-  else {
-    meta += prog ? `<span class="tag accent">${prog.done} / ${prog.total} 레슨 완료</span>` : '<span class="tag">시작 전</span>';
-    if (best) meta += `<span class="tag ${best.passed ? 'good' : 'warn'}">최종 평가 ${Math.round(best.pct * 100)}% · ${best.passed ? '통과' : '미통과'}</span>`;
-  }
-  el.innerHTML = `<div class="num">MODULE ${m.n}</div><h2>${m.title}</h2><p>${m.desc}</p><div class="meta">${meta}</div>`;
-  cards.append(el);
-}
 </script>
+<script src="assets/course.js"></script>
 </body>
 </html>

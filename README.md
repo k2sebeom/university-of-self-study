@@ -14,7 +14,7 @@ A catalog of courses I design and take on my own. Each course is a set of intera
 
 1. Collect reference materials in `<course>/textbooks/` (git-ignored, never published).
 2. Derive `<course>/SYLLABUS.md` from them: modules, learning objectives, keywords.
-3. Build one interactive module per syllabus module under `<course>/course/`. Each course stands alone: a learner who finishes it meets every learning objective without reading the source material.
+3. Build one interactive module per syllabus module under `<course>/course/`, from the shared design system (`templates/course/assets/course.{js,css}`; see `templates/components.html` via `make serve`). Each course stands alone: a learner who finishes it meets every learning objective without reading the source material.
 
 The full authoring guide is [`AGENTS.md`](AGENTS.md); each course adds its own rules in `<course>/AGENTS.md`.
 
@@ -24,6 +24,7 @@ The full authoring guide is [`AGENTS.md`](AGENTS.md); each course adds its own r
 index.html          course catalog (the GitHub Pages home page)
 AGENTS.md           authoring guide shared by all courses
 templates/          scaffold for a new course (shared engine: templates/course/assets/)
+                    components.html: catalogue of the shared design system (blocks, widgets, question types)
 scripts/serve.py    local preview server
 <course-slug>/
 ├── AGENTS.md       course-specific rules
@@ -37,6 +38,7 @@ scripts/serve.py    local preview server
 ```bash
 make serve                                                     # preview at http://127.0.0.1:8000/
 make new-course SLUG=my-course TITLE="My Course" PREFIX=myc   # scaffold a new course from templates/
+make sync-engine SLUG=my-course                               # copy the shared engine into a course
 ```
 
 ## Publishing
